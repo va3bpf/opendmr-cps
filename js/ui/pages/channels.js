@@ -24,16 +24,14 @@ function defaultPower() {
     return app.codeplug.settings.valid ? Math.min(app.codeplug.settings.get('txPower'), POWER_LEVELS.length - 1) + 1 : null;
 }
 
-// The power of a channel or VFO: its own. 0 (written so before) follows the default power; a VFO takes it as its own
-// (as the firmware does when it reads the VFO)
+// The power of a channel or VFO: its own. 0 (written so before) follows the default power; a VFO shows it as its own,
+// as the firmware takes it when it reads the VFO, but keeps 0 until a power is picked (the firmware writes it only then)
 function powerSelect(ch, vfo, set) {
     const dflt = defaultPower();
-    if (vfo && ch.power === 0 && dflt) {
-        ch.power = dflt;
-    }
+    const shown = (vfo && ch.power === 0 && dflt) ? dflt : ch.power;
     const fromRadio = t('fromRadio') + (dflt ? ` (${POWER_LEVELS[dflt - 1]})` : '');
     const levels = POWER_LEVELS.map((p, i) => [i + 1, p]);
-    return select((vfo && ch.power !== 0) ? levels : [[0, fromRadio], ...levels], ch.power, (v) => set(+v));
+    return select((vfo && shown !== 0) ? levels : [[0, fromRadio], ...levels], shown, (v) => set(+v));
 }
 
 function channelEditor(ch, opts) {

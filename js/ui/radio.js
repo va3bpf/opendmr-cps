@@ -279,11 +279,14 @@ export async function writeRadio() {
             status('');
             return;
         }
-        // what this write sends: a store() while it runs (Save file) adds more, kept for the next one
+        // what this write sends: a store() while it runs (Save file), or a text message deleted, adds more, kept for
+        // the next one
         const sentRanges = new Set(cp.customRanges);
         const sentBlocks = [...cp.pendingBlocks];
+        const sentDeletes = [...cp.smsDeletes];
         const sent = () => {
             cp.customRanges = cp.customRanges.filter((r) => !sentRanges.has(r));
+            cp.smsDeletes = cp.smsDeletes.filter((m) => !sentDeletes.includes(m));
             for (const [type, entry] of sentBlocks) {
                 if (cp.pendingBlocks.get(type) === entry) {
                     cp.pendingBlocks.delete(type);
@@ -292,7 +295,7 @@ export async function writeRadio() {
         };
         // the text messages deleted: only where the radio still has the one read (it may have taken new ones over
         // the oldest since)
-        for (const m of app.codeplug.smsDeletes) {
+        for (const m of sentDeletes) {
             if (SMS.sameRecord(onRadio, m)) {
                 target[m.at] = 0;
             }
@@ -330,7 +333,6 @@ export async function writeRadio() {
             progress(i + 1, sectors.length);
         }
         app.radioImage = target; // what the radio has now
-        app.codeplug.smsDeletes = [];
         sent();
         await app.link.speedDown();
         await app.link.restart();

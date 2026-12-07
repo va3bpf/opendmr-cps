@@ -127,9 +127,10 @@ const MHZ = (f) => Math.round(f * 1e6);
 const TEVEL2 = [['TEVEL2-1', '63217'], ['TEVEL2-2', '63219'], ['TEVEL2-3', '63218'], ['TEVEL2-4', '63213'],
     ['TEVEL2-5', '63214'], ['TEVEL2-6', '63215'], ['TEVEL2-7', '63238'], ['TEVEL2-8', '63239'], ['TEVEL2-9', '63237']];
 export const PRESETS = [
-    // the cross band FM repeater (voice), APRS, and the crew's voice downlink (other: Region 2 / 3 uplink)
+    // the cross band FM repeater (voice), APRS (437.825 MHz simplex since late February 2026, ARISS), and the crew's voice
+    // downlink (other: Region 2 / 3 uplink)
     {name: 'ISS', catalog: '25544', voiceRx: MHZ(437.800), voiceTx: MHZ(145.990), ctcss: 670,
-        aprsRx: MHZ(145.825), aprsTx: MHZ(145.825), otherRx: MHZ(145.800), otherTx: MHZ(144.490)},
+        aprsRx: MHZ(437.825), aprsTx: MHZ(437.825), otherRx: MHZ(145.800), otherTx: MHZ(144.490)},
     {name: 'SO-50', catalog: '27607', voiceRx: MHZ(436.795), voiceTx: MHZ(145.850), ctcss: 670, armCtcss: 744},
     {name: 'AO-91', catalog: '43017', voiceRx: MHZ(145.960), voiceTx: MHZ(435.250)},
     {name: 'AO-123', catalog: '61781', voiceRx: MHZ(435.400), voiceTx: MHZ(145.850), ctcss: 670},

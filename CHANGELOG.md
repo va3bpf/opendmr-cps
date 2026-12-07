@@ -1,5 +1,21 @@
 # Changelog / 版本记录
 
+## 0.14.3 (2026-12-07)
+
+Goes with OpenDMR 0.12.2. 配合 OpenDMR 0.12.2。
+
+- Satellites: the ISS preset's APRS on **437.825 MHz** simplex, ARISS's frequency since late February 2026
+  ([#76](https://github.com/va3bpf/opendmr-cps/pull/76), OpenDMR [#394](https://github.com/va3bpf/OpenDMR/issues/394)).
+  An ISS already in a codeplug keeps 145.825: change its APRS frequencies on the Satellites page.
+  卫星：ISS 预设的 APRS 改为 **437.825 MHz** 同频收发（ARISS 从 2026 年 2 月下旬起用这个频率）。已经写进 codeplug 的 ISS 仍是
+  145.825，请在卫星页面里改它的 APRS 频率。
+- VFO page: a VFO whose power follows the default power is shown so, and no longer saved as its own power just by
+  opening the page ([#74](https://github.com/va3bpf/opendmr-cps/pull/74), thanks Jamyn).
+  VFO 页面：跟随默认功率的 VFO 正确显示，只打开页面不会再把它存成自己的功率（感谢 Jamyn）。
+- Text messages: one deleted while Write radio is running is no longer lost from the delete list; it goes with the
+  next write ([#75](https://github.com/va3bpf/opendmr-cps/pull/75), thanks Jamyn).
+  短信：写入电台过程中删除的短信不会再漏掉，下次写入时删除（感谢 Jamyn）。
+
 ## 0.14.2 (2026-12-06)
 
 Goes with OpenDMR 0.12.1. 配合 OpenDMR 0.12.1。

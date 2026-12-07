@@ -9,6 +9,8 @@ node tools/web/tests/test-screen.mjs      # the 'T' text frames for the radio's 
 node tools/web/tests/test-i18n.mjs        # the interface languages: keys and placeholders as en.js's (js/lang/)
 node tools/web/tests/test-codeplug-validation.mjs  # the review before a write (js/codeplug/validate.js)
 node tools/web/tests/test-custom-data.mjs  # changed custom data blocks placed by type in the radio's chain (js/codeplug/codeplug.js)
+node tools/web/tests/test-sms-deletes.mjs  # text messages deleted: written, one deleted during a write kept for the next (js/ui/radio.js)
+node tools/web/tests/test-vfo-power.mjs    # a VFO's power 0 shown as the default, kept 0 until one is picked (js/ui/pages/channels.js)
 ```
 
 The simulated radios are in the test files: `SimRadio` answers the update program's requests (`DUUPD!`, `L`, `J`, `S`,
