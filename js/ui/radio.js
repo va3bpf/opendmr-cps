@@ -3,7 +3,7 @@
 import {Codeplug, CustomDataDamaged} from '../codeplug/codeplug.js';
 import * as L from '../codeplug/layout.js';
 import * as ODDB from '../codeplug/oddb.js';
-import {DTMF_DURATIONS_SIZE, SETTINGS, SETTINGS_SIZE} from '../codeplug/settings.js';
+import {DTMF_DURATIONS_SIZE, EXTRA_OPTIONS, EXTRA_OPTIONS_SIZE, SETTINGS, SETTINGS_SIZE} from '../codeplug/settings.js';
 import * as SMS from '../codeplug/sms.js';
 import {validateCodeplug, validationLines} from '../codeplug/validate.js';
 import {t} from '../i18n.js';
@@ -264,6 +264,9 @@ export async function writeRadio() {
         }
         if (app.codeplug.settings.dtmfDirty) { // the DTMF timing: else as the radio has it
             ranges.push([L.DTMF_DURATIONS, L.DTMF_DURATIONS + DTMF_DURATIONS_SIZE]);
+        }
+        if (app.codeplug.settings.extraDirty && app.codeplug.settings.extraValid) { // OpenDMR's extra options
+            ranges.push([EXTRA_OPTIONS, EXTRA_OPTIONS + EXTRA_OPTIONS_SIZE]);
         }
         const cp = app.codeplug;
         ranges.push(...cp.customRanges); // the quick texts, the APRS configurations, when changed

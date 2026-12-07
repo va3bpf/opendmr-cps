@@ -1,5 +1,20 @@
 # Changelog / 版本记录
 
+## 0.14.2 (2026-12-06)
+
+Goes with OpenDMR 0.12.1. 配合 OpenDMR 0.12.1。
+
+- DCS: the 104 standard codes, not 83 ([#69](https://github.com/va3bpf/opendmr-cps/pull/69), with OpenDMR
+  [#378](https://github.com/va3bpf/OpenDMR/pull/378)): 036, 053, 122 ... are in the tone lists and CSV import. With
+  firmware before 0.12.1 these 21 codes go out as an empty DCS word.
+  DCS：104 个标准码，不再是 83 个：036、053、122 等出现在亚音列表和 CSV 导入里。0.12.1 以前的固件发这 21 个码时是空的 DCS 字。
+- Radio settings → Display → **P25 ID lookup** ([#68](https://github.com/va3bpf/opendmr-cps/pull/68), OpenDMR
+  [#357](https://github.com/va3bpf/OpenDMR/pull/357)). Fix: "LEDs" and "DMR CRC" were shown inverted and written back
+  inverted.
+  电台设置 → 显示 → **P25 查呼号**。修复："指示灯" 和 "DMR校验" 显示反了，写回去也是反的。
+- CSV DCS test updated for the 104 codes ([#70](https://github.com/va3bpf/opendmr-cps/pull/70), thanks Jamyn).
+  CSV DCS 测试改为 104 个码（感谢 Jamyn）。
+
 ## 0.14.1 (2026-12-05)
 
 Goes with OpenDMR 0.12.0: use this one to update a radio to OpenDMR 0.12.0. 配合 OpenDMR 0.12.0：把电台升级到 OpenDMR

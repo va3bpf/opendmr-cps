@@ -9,6 +9,11 @@ export const SETTINGS = 0x604B;
 export const SETTINGS_SIZE = 108;
 const MAGIC = 0x477B;
 export const DTMF_DURATIONS_SIZE = 5;
+// OpenDMR's own options the OpenGD77 settings have no room for (src/services/extra_options.h): magic "OPT1", bits, ...;
+// only a block the radio wrote (its magic) is changed, in its bits only
+export const EXTRA_OPTIONS = 0x6140;
+export const EXTRA_OPTIONS_SIZE = 16;
+const EXTRA_MAGIC = 0x3154504F;
 
 const ONOFF = [[0, 'Off', '关', 'Desactivado'], [1, 'On', '开', 'Activado']];
 const TONES = [[0, 'Off', '关', 'Desactivado'], [1, 'Beep', '单音', 'Pitido'], [2, 'Double', '双音', 'Doble'], [3, 'Rising', '上升', 'Ascendente'], [4, 'Falling', '下降', 'Descendente'],
@@ -77,6 +82,9 @@ export const GROUPS = [
                 return [64 + q, label, label, label];
             })},
         {id: 'time', en: 'Time shown', zh: '时间显示', es: 'Hora mostrada', o: 12, s: 1, b: [7, 1], c: [[0, 'UTC', 'UTC', 'UTC'], [1, 'Local', '本地', 'Local']]},
+        // P25 callers looked up in the DMR IDs and contacts (off: their ID only; OpenDMR #126): bit 7 set = off
+        {id: 'p25IdLookup', en: 'P25 ID lookup', zh: 'P25 查呼号', es: 'Búsqueda ID P25', at: EXTRA_OPTIONS, o: 4, s: 4,
+            b: [7, 1], c: ONOFF, inv: true},
     ]},
     {key: 'sound', en: 'Sound', zh: '声音', es: 'Sonido', items: [
         {id: 'prompt', en: 'Prompt', zh: '提示', es: 'Avisos', o: 95, s: 1, c: [[0, 'Silent', '静音', 'Silencio'], [1, 'Beep', '提示音', 'Pitido'], [2, 'No keys', '无按键音', 'Sin teclas']]},
@@ -137,6 +145,7 @@ export class RadioSettings {
         this.img = img;
         this.dirty = false;
         this.dtmfDirty = false; // the DTMF timing (written on its own: not in the settings)
+        this.extraDirty = false; // OpenDMR's extra options block (written on its own)
         this.languageDirty = false;
         const item = BY_ID.get('language');
         const v = this.field(item);
@@ -146,6 +155,13 @@ export class RadioSettings {
     get valid() {
         const b = this.img;
         return ((b[SETTINGS] | (b[SETTINGS + 1] << 8) | (b[SETTINGS + 2] << 16) | (b[SETTINGS + 3] << 24)) >>> 0) === MAGIC;
+    }
+
+    // the radio has written its extra options block (else it would not take one: its defaults until a menu changes one)
+    get extraValid() {
+        const b = this.img;
+        const at = EXTRA_OPTIONS;
+        return ((b[at] | (b[at + 1] << 8) | (b[at + 2] << 16) | (b[at + 3] << 24)) >>> 0) === EXTRA_MAGIC;
     }
 
     field(item) {
@@ -173,6 +189,9 @@ export class RadioSettings {
         let v = this.field(item);
         if (item.b) {
             v = Math.floor(v / (2 ** item.b[0])) & item.b[1];
+            if (item.inv) { // the bit says the opposite of its label (LEDs disabled, CRC ignored, no lookup)
+                v = v ? 0 : 1;
+            }
         } else if (item.signed && v >= 0x80) {
             v -= 0x100;
         }
@@ -199,6 +218,9 @@ export class RadioSettings {
         let v = Number(value);
         if (item.b) {
             const [shift, mask] = item.b;
+            if (item.inv) {
+                v = v ? 0 : 1;
+            }
             const word = this.field(item);
             const unit = 2 ** shift;
             v = (word - ((Math.floor(word / unit) & mask) * unit)) + ((v & mask) * unit);
@@ -213,6 +235,10 @@ export class RadioSettings {
                 this.setField(BY_ID.get('brightOff'), Math.max(0, lowest - 1));
             }
         }
+        if (item.at === EXTRA_OPTIONS) {
+            this.extraDirty = true;
+            return;
+        }
         if (item.at === DTMF_DURATIONS) {
             // all five as shown (a value out of range is written as the firmware takes it)
             for (const other of GROUPS.find((g) => g.key === 'dtmf').items) {
@@ -225,6 +251,9 @@ export class RadioSettings {
     }
 
     applies(item) {
+        if ((item.at === EXTRA_OPTIONS) && !this.extraValid) {
+            return false;
+        }
         return !item.when || item.when((id) => this.get(id));
     }
 }

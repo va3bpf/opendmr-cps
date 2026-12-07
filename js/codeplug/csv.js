@@ -258,7 +258,7 @@ function coordinate(text, max) {
     return v === 0 ? null : v;
 }
 
-// A DCS code the radio can't send (dcs_word() in trx_fd68xx.c has only its 83) is not set: none, and warn() told
+// A DCS code the radio can't send (not one of the 104 in dcs_word(), trx_fd68xx.c) is not set: none, and warn() told
 function tone(text, warn) {
     let t = text.toUpperCase().replace(/\s|HZ$/g, '').replace(',', '.');
     if (t === '' || t === 'NONE' || t === 'OFF') {
@@ -274,7 +274,7 @@ function tone(text, warn) {
         return fail(`"${text}" is not a tone (None, 88.5, D023N, D023I)`);
     }
     if ((v & 0x8000) && !DCS.includes(v & 0x0FFF)) {
-        warn(`"${text}" is not one of the radio's 83 DCS codes: none set`);
+        warn(`"${text}" is not one of the 104 DCS codes: none set`);
         return '';
     }
     return toneFromCodeplug(v);
