@@ -4,7 +4,7 @@ import * as BOOT from '../../codeplug/boot_image.js';
 import {t} from '../../i18n.js';
 import {VERSION} from '../../version.js';
 import {button, check, el, field, intRange, nameInput, pageHead, pickFiles, select, toast, valueInput} from '../dom.js';
-import {app, buildTime, firmwareRelease} from '../state.js';
+import {app, buildTime, checkUnsaved, firmwareRelease} from '../state.js';
 
 /* ---- general ---- */
 
@@ -42,6 +42,7 @@ function bootImageCard() {
             app.codeplug.settings.set('bootScreen', 1);
         }
         refreshPreview();
+        checkUnsaved(); // also when a picture is decoded after a wait
     }
 
     function refreshPreview() {

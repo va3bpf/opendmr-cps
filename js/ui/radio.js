@@ -10,7 +10,8 @@ import {t} from '../i18n.js';
 import {radioBaud, RadioLink, SPEED_MAX, SPEED_MIN, SPEED_SETTING_KEY} from '../radio/link.js';
 import {$, dialog, el, progress, status, toast} from './dom.js';
 import {fetchTles, loadTleCatalog, refreshOrbits, satAgeDays} from './pages/satellites.js';
-import {app, beginTransfer, endTransfer, online, render, setConnected, showRadio} from './state.js';
+import {app, beginTransfer, endTransfer, lastStored, markKept, noteStored, online, render, setConnected, settingsPart,
+    showRadio, snapshot} from './state.js';
 
 /* ---- the radio ---- */
 
@@ -185,6 +186,9 @@ export async function readRadio() {
         app.radioImage = Uint8Array.from(img);
         app.codeplug = new Codeplug(img);
         app.selectedChannel = null;
+        const now = snapshot(app.codeplug);
+        markKept('file', now);
+        markKept('radio', now);
         status(t('readDone'));
         // the radio cannot fetch orbits: tell when the ones in it are getting old
         const oldest = Math.max(-1, ...app.codeplug.satellites.map((s) => satAgeDays(s) ?? -1));
@@ -218,6 +222,7 @@ export async function writeRadio() {
     if (!online() || !beginTransfer()) {
         return;
     }
+    let writing = false; // sectors being written
     try {
         const report = validateCodeplug(app.codeplug); // what isn't there, frequencies the radio can't use: reviewed
         if (report.errors.length || report.warnings.length) {
@@ -273,6 +278,9 @@ export async function writeRadio() {
         for (const [a, b] of ranges) {
             target.set(cp.img.subarray(a, b), a);
         }
+        // what this write sends: the records as last stored (a Save file meanwhile stores them again), the settings as
+        // the radio will have them; an edit made from here on stays marked
+        const sending = lastStored() + '\n' + settingsPart(target);
         if (!applyCustomBlocks(cp, target)) {
             await app.link.speedDown();
             await app.link.closeScreen();
@@ -316,12 +324,14 @@ export async function writeRadio() {
         app.radioImage = onRadio;
         if (sectors.length === 0) {
             sent();
+            markKept('radio', sending);
             await app.link.speedDown();
             await app.link.closeScreen();
             status(t('nothingToWrite'));
             return;
         }
         status(t('writing'));
+        writing = true;
         for (let i = 0; i < sectors.length; i++) {
             const a = sectors[i] * L.SECTOR;
             const data = target.subarray(a, a + L.SECTOR);
@@ -332,13 +342,18 @@ export async function writeRadio() {
             }
             progress(i + 1, sectors.length);
         }
+        writing = false;
         app.radioImage = target; // what the radio has now
         sent();
+        markKept('radio', sending);
         await app.link.speedDown();
         await app.link.restart();
         status(t('writeDone') + ` (${sectors.length} × 4 KB)`);
         toast(t('writeDone'));
     } catch (e) {
+        if (writing) { // cut short: what the radio has is not known, marked until a read or a write
+            markKept('radio', '?');
+        }
         toast(t('error') + ': ' + e.message, 6000);
         status(t('error'));
         await speedBack();
@@ -373,6 +388,7 @@ function applyCustomBlocks(cp, target) {
 export function storeCodeplug() {
     try {
         app.codeplug.store();
+        noteStored(app.codeplug);
         return true;
     } catch (e) {
         if (!(e instanceof CustomDataDamaged)) {
@@ -384,6 +400,7 @@ export function storeCodeplug() {
         }
         app.codeplug.repairCustomData(e.at);
         app.codeplug.store();
+        noteStored(app.codeplug);
         return true;
     }
 }

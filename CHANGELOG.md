@@ -1,5 +1,19 @@
 # Changelog / 版本记录
 
+## 0.14.4 (2026-12-09)
+
+Goes with OpenDMR 0.12.3. 配合 OpenDMR 0.12.3。
+
+- Unsaved changes: a dot on **Save file** and **Write radio** until the codeplug is saved or written, and "● " in the
+  tab title ([#79](https://github.com/va3bpf/opendmr-cps/pull/79), [#71](https://github.com/va3bpf/opendmr-cps/issues/71), thanks Jamyn).
+  未保存的修改：**保存文件** 和 **写入电台** 上显示一个圆点，保存或写入后消失，标签页标题前加 "● "（感谢 Jamyn）。
+- Settings → Display: **Standby LED**, the green LED flashes briefly every 4 s while the radio is idle
+  ([#80](https://github.com/va3bpf/opendmr-cps/pull/80), OpenDMR [#415](https://github.com/va3bpf/OpenDMR/issues/415)).
+  设置 → 显示：**待机指示灯**，空闲时绿灯每 4 秒短闪一下。
+- Settings: **Rx AGC** as named levels: Off, Very soft, Soft, Medium, Loud, Max
+  ([#83](https://github.com/va3bpf/opendmr-cps/pull/83), OpenDMR [#448](https://github.com/va3bpf/OpenDMR/pull/448)).
+  设置：**接收 AGC** 改为档位：关、很轻、轻、中、响、最大。
+
 ## 0.14.3 (2026-12-07)
 
 Goes with OpenDMR 0.12.2. 配合 OpenDMR 0.12.2。

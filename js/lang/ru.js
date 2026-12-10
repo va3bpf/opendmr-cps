@@ -19,6 +19,8 @@ export const LANG = {
         writeRadio: 'Записать в радиостанцию',
         openFile: 'Открыть файл',
         saveFile: 'Сохранить файл',
+        unsavedFile: 'Изменения не сохранены в файл',
+        unsavedRadio: 'Изменения не записаны в радиостанцию',
         newCodeplug: 'Создать',
         channels: 'Каналы',
         zones: 'Зоны',

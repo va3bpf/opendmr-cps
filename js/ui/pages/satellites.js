@@ -4,7 +4,7 @@ import * as SAT from '../../codeplug/satellites.js';
 import {t} from '../../i18n.js';
 import {icon} from '../../icons.js';
 import {$, button, download, el, field, mhz, pageHead, pickFiles, select, status, toast, valueInput} from '../dom.js';
-import {app} from '../state.js';
+import {app, checkUnsaved} from '../state.js';
 
 /* ---- satellites ---- */
 
@@ -145,6 +145,7 @@ export function refreshOrbits(map) {
     }
     if (changed) {
         app.codeplug.satellitesDirty = true;
+        checkUnsaved(); // fetched after a wait: maybe with this page no longer shown
     }
     return changed;
 }

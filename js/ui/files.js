@@ -7,7 +7,7 @@ import {isZip, makeZip, readZip} from '../codeplug/zip.js';
 import {t} from '../i18n.js';
 import {dialog, download, el, toast} from './dom.js';
 import {storeCodeplug} from './radio.js';
-import {app, fileStem, linkFree, render} from './state.js';
+import {app, fileStem, linkFree, markKept, render} from './state.js';
 
 const FILE_MAGIC = 'OPENDMR-CPS 1\n'; // our codeplug file: this line, then the window image (layout.js IMAGE_SIZE)
 
@@ -18,6 +18,7 @@ export function saveFile() {
         return;
     }
     download(fileStem('codeplug') + '.opendmr', [new TextEncoder().encode(FILE_MAGIC), app.codeplug.img]);
+    markKept('file'); // handed to the browser: whether the user then keeps the download, the page cannot tell
 }
 
 export async function openFile(file) {
@@ -32,6 +33,7 @@ export async function openFile(file) {
     }
     app.codeplug = new Codeplug(data.slice(head.length));
     app.selectedChannel = null;
+    markKept('file');
     render();
 }
 

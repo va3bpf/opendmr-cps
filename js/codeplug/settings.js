@@ -75,6 +75,9 @@ export const GROUPS = [
             c: [0, 5, 10, 15, 20, 25, 30].map((v) => [v, v ? `${v}s` : 'Off', v ? `${v}s` : '关', v ? `${v}s` : 'Desactivado'])},
         {id: 'autoNight', en: 'Auto night', zh: '自动夜间', es: 'Modo nocturno auto', o: 36, s: 4, b: [15, 1], c: ONOFF},
         {id: 'leds', en: 'LEDs', zh: '指示灯', es: 'LEDs', o: 36, s: 4, b: [6, 1], c: ONOFF, inv: true},
+        // the green LED flashes while idle (OpenDMR #415): bit 9 of our extra options
+        {id: 'standbyLed', en: 'Standby LED', zh: '待机指示灯', es: 'LED en espera', at: EXTRA_OPTIONS, o: 4, s: 4,
+            b: [9, 1], c: ONOFF},
         {id: 'timezone', en: 'Timezone', zh: '时区', es: 'Zona horaria', o: 12, s: 1, b: [0, 127],
             c: Array.from({length: 105}, (_, i) => {
                 const q = i - 48;
@@ -102,7 +105,9 @@ export const GROUPS = [
         {id: 'voxThreshold', en: 'VOX threshold', zh: '声控门限', es: 'Umbral VOX', o: 93, s: 1, n: [0, 13], f: (v) => (v ? String(v) : ['Off', '关', 'Desactivado'])},
         {id: 'voxTail', en: 'VOX tail', zh: '声控拖尾', es: 'Retardo VOX', o: 94, s: 1, n: [1, 10], f: (v) => `${(v / 2).toFixed(1)}s`,
             when: (g) => g('voxThreshold') !== 0},
-        {id: 'dmrRxAgc', en: 'DMR Rx AGC', zh: 'DMR接收AGC', es: 'AGC Rx DMR', o: 82, s: 1, n: [0, 8], f: (v) => (v ? `${(v - 1) * 3}dB` : ['Off', '关', 'Desactivado'])},
+        // Rx AGC on every digital mode (OpenDMR #448): named levels; the firmware loads an older 6 - 8 as 5
+        {id: 'dmrRxAgc', en: 'Rx AGC', zh: '接收AGC', es: 'AGC Rx', o: 82, s: 1,
+            c: [[0, 'Off', '关', 'Desactivado'], [1, 'Very soft', '很轻', 'Muy suave'], [2, 'Soft', '轻', 'Suave'], [3, 'Medium', '中', 'Medio'], [4, 'Loud', '响', 'Fuerte'], [5, 'Max', '最大', 'Máximo']]},
     ]},
     {key: 'aprs', en: 'APRS', zh: 'APRS', es: 'APRS', items: [
         {id: 'aprsMode', en: 'Mode', zh: '模式', es: 'Modo', o: 40, s: 4, b: [29, 7],

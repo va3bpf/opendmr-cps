@@ -19,6 +19,8 @@ export const LANG = {
         writeRadio: 'Write radio',
         openFile: 'Open file',
         saveFile: 'Save file',
+        unsavedFile: 'Changes not saved to a file',
+        unsavedRadio: 'Changes not written to the radio',
         newCodeplug: 'New',
         channels: 'Channels',
         zones: 'Zones',

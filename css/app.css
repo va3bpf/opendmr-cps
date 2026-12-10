@@ -91,6 +91,11 @@ button.danger:hover:not(:disabled) { background: var(--danger-soft); border-colo
 button.ghost { border-color: transparent; background: transparent; }
 button.ghost:hover:not(:disabled) { background: var(--panel-2); border-color: var(--line); }
 button.icon-only { width: 30px; height: 30px; padding: 0; justify-content: center; }
+/* changes not kept (state.js showUnsaved): a dot in the corner, the button's width as it was (fitTopbar) */
+button.unsaved { position: relative; }
+button.unsaved::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px;
+    border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--panel); }
+button.primary.unsaved::after { background: #fff; box-shadow: none; }
 
 /* ---- top bar ---- */
 .topbar {

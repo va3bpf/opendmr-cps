@@ -19,6 +19,8 @@ export const LANG = {
         writeRadio: '写入电台',
         openFile: '打开文件',
         saveFile: '保存文件',
+        unsavedFile: '改动尚未保存到文件',
+        unsavedRadio: '改动尚未写入电台',
         newCodeplug: '新建',
         channels: '信道',
         zones: '区域',

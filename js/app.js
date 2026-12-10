@@ -22,7 +22,7 @@ import {viewSatellites} from './ui/pages/satellites.js';
 import {viewSms} from './ui/pages/sms.js';
 import {viewThemes} from './ui/pages/themes.js';
 import {connect, readRadio, refreshRadio, speedSelect, speedTitle, writeRadio} from './ui/radio.js';
-import {app, linkFree, setConnected, setHooks} from './ui/state.js';
+import {app, checkUnsaved, linkFree, markKept, setConnected, setHooks, watchUnsaved} from './ui/state.js';
 
 /* ---- shared ---- */
 
@@ -45,6 +45,7 @@ function render() {
     ({channels: viewChannels, zones: viewZones, contacts: viewContacts, rxGroups: viewRxGroups, vfo: viewVfo,
         general: viewGeneral, radioSettings: viewRadioSettings, satellites: viewSatellites, dmrIds: viewDmrIds,
         lockouts: viewLockouts, sms: viewSms, aprs: viewAprs, debug: viewDebug, themes: viewThemes, languages: viewLanguages, flasher: flasherView.view})[app.tab](main);
+    checkUnsaved();
 }
 
 /* ---- the flasher ---- */
@@ -109,6 +110,7 @@ function init() {
         }
         app.codeplug = new Codeplug();
         app.selectedChannel = null;
+        markKept('file');
         render();
     });
     const selLang = $('selLang');
@@ -123,6 +125,7 @@ function init() {
     });
     window.addEventListener('resize', fitTopbar);
     fitTopbar();
+    watchUnsaved();
     render();
 }
 
