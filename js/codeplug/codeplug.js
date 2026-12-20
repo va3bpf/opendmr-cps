@@ -138,6 +138,8 @@ const TA_TX_TS2_SHIFT = 2;
 export const TA_TX = ['Off', 'APRS', 'Text', 'APRS+Text'];
 const FLAG2_TS2 = 0x40;             // byte 49
 const FLAG3_P25_TRUNK = 0x01;       // byte 50: a P25 control channel (OpenDMR codeplug.h codeplug_channel_p25_trunk())
+const FLAG3_NXDN96 = 0x02;          // byte 50: NXDN96, 12.5 kHz (codeplug_channel_nxdn96()); else NXDN48
+const FLAG3_YSF_VW = 0x04;          // byte 50: YSF transmits VW (Voice FR, IMBE) (codeplug_channel_ysf_vw()); else DN
 const FLAG4_VOX = 0x40;             // byte 51
 const FLAG4_ZONE_SKIP = 0x20;
 const FLAG4_ALL_SKIP = 0x10;
@@ -385,7 +387,10 @@ export class Codeplug {
         this.sms = {presets: SMS.readPresets(img), inbox: SMS.readBox(img, 0), outbox: SMS.readBox(img, 1)};
         this.smsPresetsDirty = false;
         this.smsDeletes = []; // records deleted here: written only where the radio still has the same (sms.js)
-        this.channelsPerZone = (img[L.ZONE_FORMAT_CHECK + 15] <= 0x04) ? 80 : 16;
+        // the zones read in the format found (16 channels a zone: the stock CPS's, #86), always stored with 80:
+        // the firmware reads both, and the region is free up to 80 channels a zone in either
+        const channelsRead = (img[L.ZONE_FORMAT_CHECK + 15] <= 0x04) ? L.ZONE_CHANNELS : 16;
+        this.channelsPerZone = L.ZONE_CHANNELS;
         this.general = {
             callsign: readName(img, L.CALLSIGN, 8),
             dmrId: readBcdBigEndian(img, L.DMR_ID) || 0,
@@ -412,9 +417,9 @@ export class Codeplug {
         this.zones = [];
         for (let i = 0; i < L.ZONES_MAX; i++) {
             if (img[L.ZONES_IN_USE + (i >> 3)] & (1 << (i & 7))) {
-                const at = L.ZONES + (i * (16 + (2 * this.channelsPerZone)));
+                const at = L.ZONES + (i * (16 + (2 * channelsRead)));
                 const channels = [];
-                for (let j = 0; j < this.channelsPerZone; j++) {
+                for (let j = 0; j < channelsRead; j++) {
                     const c = u16(img, at + 16 + (2 * j));
                     if (c === 0) {
                         break;
@@ -493,6 +498,8 @@ export class Codeplug {
             wide: (raw[51] & FLAG4_25K) !== 0,
             rxOnly: (raw[51] & FLAG4_RX_ONLY) !== 0,
             p25Trunk: (raw[50] & FLAG3_P25_TRUNK) !== 0, // P25 only: trunk following on it, never transmits
+            nxdn96: (raw[50] & FLAG3_NXDN96) !== 0,      // NXDN only: NXDN96 (12.5 kHz) instead of NXDN48 (6.25 kHz)
+            ysfVw: (raw[50] & FLAG3_YSF_VW) !== 0,       // YSF only: transmits VW instead of DN (both received)
             zoneSkip: (raw[51] & FLAG4_ZONE_SKIP) !== 0,
             allSkip: (raw[51] & FLAG4_ALL_SKIP) !== 0,
             vox: (raw[51] & FLAG4_VOX) !== 0,
@@ -542,7 +549,9 @@ export class Codeplug {
             raw[44] = ch.colourCode & 0x0F;
         }
         raw[49] = (raw[49] & ~FLAG2_TS2) | ((ch.timeslot === 2) ? FLAG2_TS2 : 0);
-        raw[50] = (raw[50] & ~FLAG3_P25_TRUNK) | ((ch.mode === 'P25' && ch.p25Trunk) ? FLAG3_P25_TRUNK : 0);
+        raw[50] = (raw[50] & ~(FLAG3_P25_TRUNK | FLAG3_NXDN96 | FLAG3_YSF_VW)) |
+            ((ch.mode === 'P25' && ch.p25Trunk) ? FLAG3_P25_TRUNK : 0) | ((ch.mode === 'NXDN' && ch.nxdn96) ? FLAG3_NXDN96 : 0) |
+            ((ch.mode === 'YSF' && ch.ysfVw) ? FLAG3_YSF_VW : 0);
         setU16(raw, 46, ch.contact);
         raw[43] = ch.rxGroup;
         raw[45] = ch.aprs;
@@ -591,7 +600,7 @@ export class Codeplug {
         return {
             number, name: 'CH' + number, mode: 'FM', rx: 145500000, tx: 145500000, rxTone: '', txTone: '',
             power: 0, tot: 0, colourCode: 1, nac: P25_NAC_DEFAULT, ran: NXDN_RAN_DEFAULT, can: 0, dgid: 0, dstarRepeater: false, timeslot: 1, contact: 0, rxGroup: 0, aprs: 0, wide: true,
-            rxOnly: false, p25Trunk: false, zoneSkip: false, allSkip: false, vox: false, squelch: 0, beep: true, eco: true,
+            rxOnly: false, p25Trunk: false, nxdn96: false, ysfVw: false, zoneSkip: false, allSkip: false, vox: false, squelch: 0, beep: true, eco: true,
             forceDmo: false, dmrId: 0, step: 12500, taTx1: 0, taTx2: 0, latitude: null, longitude: null,
             useLocation: false, raw: null,
         };
@@ -873,7 +882,7 @@ export class Codeplug {
 
         this.vfos.forEach((v, i) => this.writeChannel(v, L.VFO_A + (i * L.CHANNEL_SIZE)));
 
-        // zones: packed from the first slot, in the format read (80 channels a zone for a new codeplug)
+        // zones: packed from the first slot, 80 channels a zone (a codeplug read with 16 converted)
         const size = 16 + (2 * this.channelsPerZone);
         fill(img, L.ZONES_IN_USE, 32, 0);
         for (let i = 0; i < L.ZONES_MAX; i++) {

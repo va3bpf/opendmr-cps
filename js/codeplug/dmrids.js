@@ -23,6 +23,7 @@ const CODE = new Map([...DECOMPRESS].map((c, i) => [c, i]));
 import {COUNTRY_OF_CODE} from './countries.js';
 
 export const RADIOID_CSV = 'https://radioid.net/static/user.csv';
+export const RADIOID_NXDN_CSV = 'https://radioid.net/static/nxdn.csv'; // the NXDN IDs, the same columns
 
 export const compressSize = (n) => (Math.floor(n / 4) * 3) + (n % 4);
 export const recordLength = (textLength) => 3 + compressSize(textLength);

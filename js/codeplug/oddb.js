@@ -66,12 +66,17 @@ function clip(text, limit = 60) {
     return chars.join('');
 }
 
-// The records from parseCsv() entries: IDs of 7 digits, the last entry of an ID, sorted by ID; [id, callsign, name,
-// city, state, country] with the texts as the radio shows them
+// The NXDN IDs (RadioID's nxdn.csv): 1 - 65535, below the DMR IDs; the firmware looks an NXDN caller up among them
+// only, a DMR or P25 one from 1000000 only (OpenDMR dmr_ids.h DMR_IDS_NXDN, #401)
+export const NXDN_LAST = 65535;
+
+// The records from parseCsv() entries: IDs of 7 digits (an entry with nxdn: 1 - NXDN_LAST), the last entry of an ID,
+// sorted by ID; [id, callsign, name, city, state, country] with the texts as the radio shows them
 export function records(entries) {
     const byId = new Map();
     for (const e of entries) {
-        if (!Number.isInteger(e.id) || e.id < 1000000 || e.id > 9999999) {
+        const [first, last] = e.nxdn ? [1, NXDN_LAST] : [1000000, 9999999];
+        if (!Number.isInteger(e.id) || e.id < first || e.id > last) {
             continue;
         }
         const [name, city, state, country] = [e.given ?? e.name, e.city, e.state, e.country]

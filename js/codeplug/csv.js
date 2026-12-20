@@ -134,7 +134,7 @@ const CHANNEL_HEADER = ['Channel Number', 'Channel Name', 'Channel Type', 'Rx Fr
     'Bandwidth (kHz)', 'Colour Code', 'Timeslot', 'Contact', 'TG List', 'DMR ID', 'TS1_TA_Tx', 'TS2_TA_Tx ID',
     'RX Tone', 'TX Tone', 'Squelch', 'Power', 'Rx Only', 'Zone Skip', 'All Skip', 'TOT', 'VOX', 'No Beep', 'No Eco',
     'APRS', 'Latitude', 'Longitude', 'Use Location',
-    'NAC', 'Step (kHz)', 'Force DMO', 'RAN', 'CAN', 'DG-ID', 'P25 Trunk', 'D-STAR Repeater']; // OpenDMR's
+    'NAC', 'Step (kHz)', 'Force DMO', 'RAN', 'CAN', 'DG-ID', 'P25 Trunk', 'D-STAR Repeater', 'NXDN Rate', 'YSF Voice']; // OpenDMR's
 
 function squelchText(sql) {
     if (sql === 0) {
@@ -173,6 +173,8 @@ function channelRow(ch, cp) {
         ch.mode === 'YSF' ? ch.dgid : '',
         ch.mode === 'P25' ? yesNo(ch.p25Trunk) : '',
         ch.mode === 'D-STAR' ? yesNo(ch.dstarRepeater) : '',
+        ch.mode === 'NXDN' ? (ch.nxdn96 ? '96' : '48') : '',
+        ch.mode === 'YSF' ? (ch.ysfVw ? 'VW' : 'DN') : '',
     ];
 }
 
@@ -700,6 +702,8 @@ export function importCsv(cp, files, {replace = false, newChannel}) {
             ch.dgid = dgid === '' ? 0 : number(dgid, 0, YSF_DGID_MAX);
             ch.p25Trunk = (ch.mode === 'P25') && bool(r.cell('P25 Trunk'));
             ch.dstarRepeater = (ch.mode === 'D-STAR') && bool(r.cell('D-STAR Repeater'));
+            ch.nxdn96 = (ch.mode === 'NXDN') && (r.cell('NXDN Rate').trim() === '96'); // '48' or missing: NXDN48
+            ch.ysfVw = (ch.mode === 'YSF') && (r.cell('YSF Voice').trim().toUpperCase() === 'VW'); // 'DN' or missing: DN
             imported.push(ch);
         });
         sameNames(imported, tables.channels.file, report);

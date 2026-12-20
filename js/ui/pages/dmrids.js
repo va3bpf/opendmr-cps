@@ -12,13 +12,15 @@ import {app, linkFree, online, render, setConnected} from '../state.js';
 const ID_WRITE_SPEED = 9000;   // the old format: bytes a second over the cable (measured: 300 KB in 32 s)
 const ODDB_WRITE_SPEED = 18000; // ours, at 750000 baud (measured with id_db.py: 3.5 MB in about 3 minutes)
 let dmrDb = null; // the ID list loaded: {entries, source}
+let nxdnDb = null; // RadioID's NXDN IDs loaded (optional, #401): {entries, source}, the entries marked nxdn
 // prefixes: the IDs kept; textLength / withCity: the OpenGD77 format for a firmware before 0.4.0, its CPS's defaults
 // (not shown: our format has neither)
 const dmrIdOptions = {textLength: DMR.DEFAULT_TEXT_LENGTH, withCity: false, prefixes: ''};
 let dmrIdBusy = false;
 let oddbCache = null; // {key, db, error}: our database of the list and prefixes (built in a few seconds)
 
-async function loadDmrIds(file) {
+// nxdn: the NXDN list (its IDs 1 - 65535), else the DMR one
+async function loadDmrIds(file, nxdn = false) {
     status(t('idReading'));
     try {
         const text = await file.text();
@@ -28,7 +30,12 @@ async function loadDmrIds(file) {
         } catch (e) {
             throw new Error(t('idBadCsv'));
         }
-        dmrDb = {entries, source: file.name};
+        if (nxdn) {
+            entries = entries.filter((e) => e.id <= ODDB.NXDN_LAST).map((e) => ({...e, nxdn: true}));
+            nxdnDb = {entries, source: file.name};
+        } else {
+            dmrDb = {entries, source: file.name};
+        }
         oddbCache = null;
         status(`${t('idLoaded')} ${entries.length} ${t('idEntries')}`);
     } catch (e) {
@@ -44,18 +51,20 @@ function dmrIdPrefixes() {
     return dmrIdOptions.prefixes.split(/[\s,;]+/).filter((p) => /^\d+$/.test(p));
 }
 
-// Our database of the list (firmware 0.4.0 and later): built once for the list and the prefixes
+// Our database of the lists (firmware 0.4.0 and later): built once for the lists and the prefixes. The NXDN IDs all
+// of them (their numbers have no country prefix), below the DMR ones
 function oddbPlan() {
-    if (!dmrDb) {
+    if (!dmrDb && !nxdnDb) {
         return null;
     }
     const prefixes = dmrIdPrefixes();
     const key = prefixes.join(' ');
-    if (oddbCache?.key !== key || oddbCache.list !== dmrDb) {
-        const entries = prefixes.length
-            ? dmrDb.entries.filter((e) => prefixes.some((p) => String(e.id).startsWith(p))) : dmrDb.entries;
+    if (oddbCache?.key !== key || oddbCache.list !== dmrDb || oddbCache.nxdn !== nxdnDb) {
+        const dmr = dmrDb?.entries ?? [];
+        const entries = [...(nxdnDb?.entries ?? []),
+            ...(prefixes.length ? dmr.filter((e) => prefixes.some((p) => String(e.id).startsWith(p))) : dmr)];
         const rows = ODDB.records(entries);
-        oddbCache = {key, list: dmrDb, rows, db: null, error: null};
+        oddbCache = {key, list: dmrDb, nxdn: nxdnDb, rows, db: null, error: null};
         try {
             oddbCache.db = rows.length ? ODDB.build(rows) : null;
         } catch (e) {
@@ -124,7 +133,7 @@ async function writeOldFormat(plan) {
 }
 
 async function writeDmrIds() {
-    if (!online() || !dmrDb || dmrIdBusy || !linkFree()) {
+    if (!online() || !(dmrDb || nxdnDb) || dmrIdBusy || !linkFree()) {
         return;
     }
     dmrIdBusy = true;
@@ -146,10 +155,10 @@ async function writeDmrIds() {
             transferStarted = true;
             const written = await writeOddb(plan.db);
             status(`${t('idWritten')}: ${plan.db.records} ${t('idEntries')} (${written} ${t('idSectorsChanged')})`);
-        } else {
+        } else { // OpenGD77's format: DMR IDs only
             const plan = dmrIdPlan();
             if (!plan.count) {
-                return;
+                throw new Error(t('idNone'));
             }
             if (!window.confirm(t('idWriteConfirmOld').replace('{n}', plan.count).replace('{m}', plan.minutes))) {
                 return;
@@ -205,13 +214,24 @@ export function viewDmrIds(main) {
                 el('p', {class: 'id-loaded'}, dmrDb ? `${dmrDb.entries.length} ${t('idEntries')} · ${dmrDb.source}`
                     : t('idNone'))),
             el('div', {class: 'card form-card'},
+                el('h3', {class: 'card-title'}, t('idNxdnTitle')),
+                el('p', {class: 'muted'}, t('idNxdnIntro')),
+                el('div', {class: 'id-sources'},
+                    button(t('idNxdnDownload'), 'download',
+                        () => window.open(DMR.RADIOID_NXDN_CSV, '_blank', 'noopener')),
+                    button(t('idOpenCsv'), 'open',
+                        () => pickFiles({accept: '.csv,text/csv'}, ([file]) => loadDmrIds(file, true)))),
+                el('p', {class: 'id-loaded'}, nxdnDb ? `${nxdnDb.entries.length} ${t('idEntries')} · ${nxdnDb.source}`
+                    : t('idNxdnNone'))),
+            el('div', {class: 'card form-card'},
                 el('h3', {class: 'card-title'}, t('idOptions')),
                 el('div', {class: 'fields'}, field(t('idPrefixes'), prefixInput)),
                 el('p', {class: 'muted id-hint'}, t('idPrefixHint'))),
             el('div', {class: 'card form-card'},
                 el('h3', {class: 'card-title'}, t('idSummary')),
-                dmrDb ? el('dl', {class: 'info'},
+                (dmrDb || nxdnDb) ? el('dl', {class: 'info'},
                     el('dt', {}, t('idSelected')), el('dd', {}, db ? db.records : '–'),
+                    nxdnDb ? [el('dt', {}, t('idNxdnCount')), el('dd', {}, nxdnDb.entries.length)] : null,
                     el('dt', {}, t('idCountries')), el('dd', {}, db ? db.countries : '–'),
                     el('dt', {}, t('idSize')), el('dd', {}, db ? mb(db.body.length + db.header.length) : '–'),
                     el('dt', {}, t('idTime')), el('dd', {}, db ? t('idMinutesNew').replace('{m}', oddbMinutes(db)) : '–'))
@@ -222,7 +242,7 @@ export function viewDmrIds(main) {
                     samples.map((r) => el('div', {class: 'id-sample'}, el('span', {class: 'dim'}, r[0]), ' ', shown(r))))
                     : null,
                 el('div', {class: 'id-write'},
-                    el('button', {class: 'primary', disabled: !online() || dmrIdBusy || !dmrDb || (!db && !old.count),
+                    el('button', {class: 'primary', disabled: !online() || dmrIdBusy || !(dmrDb || nxdnDb) || (!db && !old.count),
                         onclick: writeDmrIds}, icon('upload'), t('idWrite')),
                     online() ? null : el('span', {class: 'muted'}, t('idConnectFirst'))),
                 el('p', {class: 'muted id-hint'}, t('idFirmwareNote')))));
