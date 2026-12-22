@@ -2,7 +2,7 @@
 
 import {APRS_CONFIGS_MAX, aprsSymbolChoices, aprsSymbolOf, newAprsConfig} from '../../codeplug/codeplug.js';
 import {t} from '../../i18n.js';
-import {button, check, el, field, iconButton, mhz, pageHead, parseMhz, select, toast, valueInput} from '../dom.js';
+import {button, check, el, field, iconButton, mhz, pageHead, parseTxMhz, select, toast, valueInput} from '../dom.js';
 import {app, counts} from '../state.js';
 
 /* ---- APRS configurations ---- */
@@ -115,7 +115,7 @@ export function viewAprs(main) {
                 field(t('baud'), select([[0, '1200'], [1, '300']], c.baud300 ? 1 : 0, (v) => set('baud300')(v === '1')),
                     {help: 'helpBaud'}),
                 field(t('beaconFreq'), valueInput(c.txFrequency, set('txFrequency'),
-                    (s) => (s === '' ? 0 : parseMhz(s)), (v) => (v ? mhz(v) : '')), {help: 'helpBeaconFreq'}),
+                    (s) => (s === '' ? 0 : parseTxMhz(s)), (v) => (v ? mhz(v) : '')), {help: 'helpBeaconFreq'}),
                 check(t('transmitQsy'), c.qsy, set('qsy'), 'helpTransmitQsy'),
             )),
             el('div', {class: 'section'}, el('h4', {}, t('aprsPosition')), el('div', {class: 'fields'},

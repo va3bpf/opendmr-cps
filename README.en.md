@@ -11,6 +11,8 @@ Current version **13.11** ([changelog](CHANGELOG.md)).
 - The radio's menu settings (general, radio, display, sound, APRS); power 50 mW – 10 W, each channel and VFO its own
 - APRS: the configurations, the symbol picked from a list of the 94 characters
 - Amateur satellites: tick one to put it in the radio; orbits fetched by themselves (AMSAT / CelesTrak)
+- SSTV: open a picture, pick the mode (14 of them) and write it to the radio to send; read the picture the radio
+  received and save it as PNG (OpenDMR firmware with SSTV)
 - DMR ID database: from a CSV (radioid.net's user.csv, downloaded with a click), by country; the radio
   then shows callers' callsigns, names, cities, states and countries (OpenDMR 0.4.0 and later; all the IDs fit, only
   what changed is written)

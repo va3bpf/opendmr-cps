@@ -21,7 +21,7 @@ function smsTime(seconds) {
 
 // who: the sender (inbox) or the receiver (outbox); a contact's name for its ID
 function smsPeer(m) {
-    if (m.mode === 1) {
+    if (m.mode === 1 || m.mode === 2) { // M17, APRS: a callsign
         return m.peer || t('smsAll');
     }
     const id = (m.box === 0) ? m.src : m.dst;
@@ -35,6 +35,9 @@ function smsPeer(m) {
 function smsMode(m) {
     if (m.mode === 1) {
         return 'M17' + (m.group ? ' ' + t('smsAll') : '');
+    }
+    if (m.mode === 2) {
+        return 'APRS';
     }
     return 'DMR ' + (m.group ? 'TG ' + m.dst : t('smsPrivate'));
 }

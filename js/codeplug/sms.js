@@ -2,10 +2,10 @@
 // and the outbox, 32 records of 512 bytes each. The radio writes the boxes; we read them, delete records and write
 // the quick texts.
 //
-// A record: used (0xA5; 0xFF free, 0 deleted), unread (0xFF unread, 0 read), mode (0 DMR, 1 M17), status (the
+// A record: used (0xA5; 0xFF free, 0 deleted), unread (0xFF unread, 0 read), mode (0 DMR, 1 M17, 2 APRS), status (the
 // outbox: 0 sending, 1 sent, 2 delivered, 3 not sent), seq (u32: its order, the newest the highest), time (u32: UTC
 // seconds, 0 no clock), src, dst (u32: DMR IDs), group, format, TMS sequence number, reserved, peer (24 bytes: an
-// M17 callsign), text (464 bytes: UTF-8, NUL terminated).
+// M17 or APRS callsign), text (464 bytes: UTF-8, NUL terminated).
 
 export const BASE = 0x30000;
 export const END = 0x39000; // the header sector and the two boxes

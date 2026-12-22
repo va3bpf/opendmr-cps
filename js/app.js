@@ -20,6 +20,7 @@ import {lockedChannels, viewLockouts} from './ui/pages/lockouts.js';
 import {viewRadioSettings} from './ui/pages/radio_settings.js';
 import {viewSatellites} from './ui/pages/satellites.js';
 import {viewSms} from './ui/pages/sms.js';
+import {viewSstv} from './ui/pages/sstv.js';
 import {viewThemes} from './ui/pages/themes.js';
 import {connect, readRadio, refreshRadio, speedSelect, speedTitle, writeRadio} from './ui/radio.js';
 import {app, checkUnsaved, linkFree, markKept, setConnected, setHooks, watchUnsaved} from './ui/state.js';
@@ -44,7 +45,7 @@ function render() {
     main.replaceChildren();
     ({channels: viewChannels, zones: viewZones, contacts: viewContacts, rxGroups: viewRxGroups, vfo: viewVfo,
         general: viewGeneral, radioSettings: viewRadioSettings, satellites: viewSatellites, dmrIds: viewDmrIds,
-        lockouts: viewLockouts, sms: viewSms, aprs: viewAprs, debug: viewDebug, themes: viewThemes, languages: viewLanguages, flasher: flasherView.view})[app.tab](main);
+        lockouts: viewLockouts, sms: viewSms, sstv: viewSstv, aprs: viewAprs, debug: viewDebug, themes: viewThemes, languages: viewLanguages, flasher: flasherView.view})[app.tab](main);
     checkUnsaved();
 }
 

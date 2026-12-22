@@ -1,5 +1,26 @@
 # Changelog / 版本记录
 
+## 0.14.6 (2026-12-22)
+
+Goes with OpenDMR 0.12.10. 配合 OpenDMR 0.12.10。
+
+- **SSTV** page: open a picture, choose the mode (14 of them) and fill or whole, and write it to the radio as the
+  picture to send; read the picture the radio received (or the one to send) and save it as PNG
+  ([#100](https://github.com/va3bpf/opendmr-cps/pull/100), OpenDMR [#662](https://github.com/va3bpf/OpenDMR/issues/662)).
+  The DMR ID database now ends at 0x300000, where the pictures start.
+  **SSTV** 页：打开图片，选模式（14 种）和填满或完整，写入电台作为要发送的图；读出电台收到的图（或要发送的图），存为 PNG。
+  DMR ID 数据库现在到 0x300000 为止，图片从那里开始存。
+- Messages: APRS text messages (sent and received over FM) are shown with the others
+  ([#99](https://github.com/va3bpf/opendmr-cps/pull/99), OpenDMR [#663](https://github.com/va3bpf/OpenDMR/issues/663)).
+  短信：经 FM 收发的 APRS 短信和其他短信一起显示。
+- Satellites: a **Digital mode** (DMR, P25, D-STAR or C4FM) for a satellite's voice frequencies, for its digital
+  voice days ([#98](https://github.com/va3bpf/opendmr-cps/pull/98), OpenDMR [#388](https://github.com/va3bpf/OpenDMR/issues/388)).
+  卫星：给卫星的话音频率设 **数字模式**（DMR、P25、D-STAR 或 C4FM），用于它的数字话音日。
+- VFO step **8.33 kHz** ([#97](https://github.com/va3bpf/opendmr-cps/pull/97), OpenDMR [#636](https://github.com/va3bpf/OpenDMR/issues/636)).
+  VFO 步进 **8.33 kHz**。
+- Receive-only bands as the firmware has them ([#96](https://github.com/va3bpf/opendmr-cps/pull/96), OpenDMR [#629](https://github.com/va3bpf/OpenDMR/issues/629)).
+  只收频段和固件一致。
+
 ## 0.14.5 (2026-12-20)
 
 Goes with OpenDMR 0.12.9. 配合 OpenDMR 0.12.9。

@@ -109,7 +109,7 @@ function channelEditor(ch, opts) {
                     {help: 'helpTaTx'}),
             )),
             el('div', {class: 'section'}, el('h4', {}, t('secOther')), el('div', {class: 'fields'},
-                field(t('step'), select(STEPS_HZ.map((s) => [s, (s / 1000) + ' kHz']), ch.step, (v) => set('step')(+v))),
+                field(t('step'), select(STEPS_HZ.map((s) => [s, ((s === 8333) ? '8.33' : (s / 1000)) + ' kHz']), ch.step, (v) => set('step')(+v))),
                 el('div'),
                 check(t('beep'), ch.beep, set('beep')),
                 check(t('eco'), ch.eco, set('eco')),

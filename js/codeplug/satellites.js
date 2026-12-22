@@ -2,7 +2,8 @@
 // tools/satellite/write_keps.py), 25 records of 100 bytes:
 //   name (8, ASCII), TLE line 1 epoch year, day and decay (24 characters in 12 bytes), TLE line 2 elements
 //   (56 characters in 28 bytes), voice Rx / Tx (Hz, u32), CTCSS / arm CTCSS (Hz x 10, u16), APRS Rx / Tx, other Rx / Tx
-//   (u32), 24 bytes more (kept as they are).
+//   (u32), the digital mode the voice frequencies may be used in as well (1 byte: the firmware's mode number, DMR 1,
+//   P25 5, YSF 8, D-STAR 9; 0 / 0xFF: FM only, #388), 23 bytes more (kept as they are).
 // TLE characters are 2 a byte, the first in the high nibble, from TLE_CHARS.
 
 export const BLOCK_TYPE = 3;
@@ -10,6 +11,8 @@ export const BLOCK_LENGTH = 2520;
 export const SATELLITES_MAX = 25;
 const RECORD = 100;
 const TLE_CHARS = '0123456789. +-*';
+export const DIGITAL_MODES = [[0, 'FM'], [1, 'DMR'], [5, 'P25'], [9, 'D-STAR'], [8, 'C4FM']];
+const digitalMode = (v) => (DIGITAL_MODES.some(([m]) => m === v) ? v : 0);
 
 function compress(text, bytes) {
     const s = text.padEnd(bytes * 2).slice(0, bytes * 2);
@@ -94,6 +97,7 @@ export function parseBlock(data) {
             ctcss: u16(r, 56), armCtcss: u16(r, 58),
             aprsRx: u32(r, 60), aprsTx: u32(r, 64),
             otherRx: u32(r, 68), otherTx: u32(r, 72),
+            digitalMode: digitalMode(r[76]),
             extra: r.slice(76, 100),
         });
     }
@@ -116,6 +120,7 @@ export function buildBlock(sats) {
         put32(r, 68, s.otherRx);
         put32(r, 72, s.otherTx);
         r.set(s.extra ?? new Uint8Array(24), 76);
+        r[76] = digitalMode(s.digitalMode ?? 0);
     });
     return data;
 }
@@ -152,7 +157,7 @@ export const satKey = (s) => s.catalog || s.name;
 // has it (a new satellite with a temporary number)
 const LIST_KEY = 'opendmr-cps-satellites';
 const LIST_FORMAT = 'opendmr-cps-satellites';
-const LIST_NUMBERS = ['voiceRx', 'voiceTx', 'ctcss', 'armCtcss', 'aprsRx', 'aprsTx', 'otherRx', 'otherTx'];
+const LIST_NUMBERS = ['voiceRx', 'voiceTx', 'ctcss', 'armCtcss', 'aprsRx', 'aprsTx', 'otherRx', 'otherTx', 'digitalMode'];
 
 // What the list keeps of a satellite (no empty fields); null: not a satellite
 function listEntry(s) {
@@ -232,7 +237,7 @@ export function parseListFile(text) {
 export function newSatellite(preset = {}) {
     return {
         name: 'SAT', catalog: '', tle1: '', tle2: '', voiceRx: 0, voiceTx: 0, ctcss: 0, armCtcss: 0, aprsRx: 0,
-        aprsTx: 0, otherRx: 0, otherTx: 0, extra: null, ...preset,
+        aprsTx: 0, otherRx: 0, otherTx: 0, digitalMode: 0, extra: null, ...preset,
     };
 }
 

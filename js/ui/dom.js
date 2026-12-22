@@ -1,6 +1,6 @@
 // The page's DOM helpers and form fields
 
-import {frequencyValid} from '../codeplug/codeplug.js';
+import {frequencyCanTransmit, frequencyValid} from '../codeplug/codeplug.js';
 import * as gb from '../gb2312.js';
 import {t} from '../i18n.js';
 import {icon} from '../icons.js';
@@ -220,6 +220,11 @@ export const mhz = (hz) => (hz / 1e6).toFixed(5);
 export function parseMhz(text) {
     const v = Math.round(parseFloat(text) * 1e5) * 10; // 10 Hz units
     return (Number.isFinite(v) && frequencyValid(v)) ? v : null;
+}
+
+export function parseTxMhz(text) { // a frequency the radio transmits on (the APRS beacon's)
+    const v = parseMhz(text);
+    return ((v !== null) && frequencyCanTransmit(v)) ? v : null;
 }
 
 export function intRange(lo, hi) {

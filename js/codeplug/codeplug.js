@@ -100,7 +100,9 @@ const ANALOG_MODE_INDEX = {AM: 1, USB: 2, LSB: 3};
 export const CALL_TYPES = ['group', 'private', 'all'];
 // The firmware's levels: 1W / 4W / 10W the stock Low / Middle / High of the factory table, the others between
 export const POWER_LEVELS = ['50mW', '500mW', '1W', '2W', '3W', '4W', '5W', '7W', '10W', '+W-'];
-export const STEPS_HZ = [2500, 5000, 6250, 10000, 12500, 25000, 30000, 50000];
+// The VFO steps by their index (OpenDMR vfo_screen.c steps[]); 8.33 kHz last: 25 kHz in three, from channel numbers
+// in the radio (OpenDMR #636)
+export const STEPS_HZ = [2500, 5000, 6250, 10000, 12500, 25000, 30000, 50000, 8333];
 export const CTCSS = [670, 693, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109, 1148, 1188,
     1230, 1273, 1318, 1365, 1413, 1462, 1514, 1567, 1598, 1622, 1655, 1679, 1713, 1738, 1773, 1799, 1835, 1862, 1899,
     1928, 1966, 1995, 2035, 2065, 2107, 2181, 2257, 2291, 2336, 2418, 2503, 2541];
@@ -114,11 +116,19 @@ export const DCS = [0x023, 0x025, 0x026, 0x031, 0x032, 0x036, 0x043, 0x047, 0x05
     0x532, 0x546, 0x565, 0x606, 0x612, 0x624, 0x627, 0x631, 0x632, 0x654, 0x662, 0x664, 0x703, 0x712,
     0x723, 0x731, 0x732, 0x734, 0x743, 0x754];
 
-// Radio bands (codeplug.c bands[]), Hz: the airband receive only (the radio refuses to transmit there)
-export const BANDS = [[108000000, 136997500], [137000000, 180000000], [200000000, 279975000], [280000000, 520000000]];
+// Radio bands (codeplug.c bands[]), Hz, and whether the radio transmits there: 16 - 137, 180 - 200 and 520 - 628 MHz
+// receive only (the radio refuses to transmit there; the front end is deaf far from 2 m and 70 cm, #635)
+export const BANDS = [
+    [16000000, 136997500, false], [137000000, 180000000, true], [180002500, 199997500, false],
+    [200000000, 279975000, true], [280000000, 520000000, true], [520002500, 628000000, false],
+];
 
 export function frequencyValid(hz) {
     return BANDS.some(([lo, hi]) => (hz >= lo) && (hz <= hi));
+}
+
+export function frequencyCanTransmit(hz) {
+    return BANDS.some(([lo, hi, tx]) => tx && (hz >= lo) && (hz <= hi));
 }
 
 // VFO frequencies locked out of the scans for good (OpenDMR app/scan.c, a custom data block "DT" 5): the count, then

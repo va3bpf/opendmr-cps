@@ -409,6 +409,9 @@ dl.info dd { margin: 0; font-variant-numeric: tabular-nums; }
 .id-sample { font: 12.5px/1.5 ui-monospace, Consolas, monospace; }
 .id-sample .dim { color: var(--faint); display: inline-block; min-width: 64px; }
 .id-write { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.sstv-image { display: block; max-width: 100%; height: auto; margin: 12px 0; background: #000; }
+.sstv-slot { margin-bottom: 14px; }
+.sstv-slot dl.info { margin-bottom: 12px; }
 .id-next { margin: 0; line-height: 1.6; }
 
 /* ---- satellites ---- */

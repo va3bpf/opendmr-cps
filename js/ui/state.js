@@ -122,7 +122,7 @@ export function setConnected(on) {
         showRadio();
         status(t('notConnected'));
     }
-    if (app.tab === 'dmrIds' || app.tab === 'debug' || app.tab === 'languages' || app.tab === 'flasher') { // their buttons and "not connected" follow the link (debug: its status)
+    if (app.tab === 'dmrIds' || app.tab === 'sstv' || app.tab === 'debug' || app.tab === 'languages' || app.tab === 'flasher') { // their buttons and "not connected" follow the link (debug: its status)
         render();
     }
 }

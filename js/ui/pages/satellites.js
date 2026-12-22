@@ -524,6 +524,10 @@ export function viewSatellites(main) {
                 field(t('armTone'), select(tones, s.armCtcss, (v) => {
                     s.armCtcss = +v;
                     edit();
+                })),
+                field(t('satDigitalMode'), select(SAT.DIGITAL_MODES, s.digitalMode ?? 0, (v) => {
+                    s.digitalMode = +v;
+                    edit();
                 })))),
             el('div', {class: 'section'}, el('h4', {}, 'APRS'), el('div', {class: 'fields'},
                 freq(t('downlink'), 'aprsRx'), freq(t('uplink'), 'aprsTx'))),

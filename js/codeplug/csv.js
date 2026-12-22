@@ -167,7 +167,7 @@ function channelRow(ch, cp) {
         yesNo(!ch.beep), yesNo(!ch.eco), aprs ?? 'None',
         degrees(ch.latitude), degrees(ch.longitude), yesNo(ch.useLocation),
         ch.mode === 'P25' ? ch.nac.toString(16).toUpperCase().padStart(3, '0') : '',
-        String(ch.step / 1000), dmr ? yesNo(ch.forceDmo) : '',
+        (ch.step === 8333) ? '8.33' : String(ch.step / 1000), dmr ? yesNo(ch.forceDmo) : '',
         ch.mode === 'NXDN' ? ch.ran : '',
         ch.mode === 'M17' ? ch.can : '',
         ch.mode === 'YSF' ? ch.dgid : '',
@@ -687,9 +687,10 @@ export function importCsv(cp, files, {replace = false, newChannel}) {
             }
             const step = r.cell('Step (kHz)', 'Step').replace(',', '.');
             if (step !== '') {
-                const hz = Math.round(parseFloat(step) * 1000);
+                const typed = Math.round(parseFloat(step) * 1000);
+                const hz = ((typed >= 8330) && (typed <= 8334)) ? 8333 : typed; // 8.33 (25 kHz in three)
                 if (!STEPS_HZ.includes(hz)) {
-                    fail(`Step "${step}" is not ${STEPS_HZ.map((s) => s / 1000).join(', ')} kHz`);
+                    fail(`Step "${step}" is not ${STEPS_HZ.map((s) => ((s === 8333) ? '8.33' : (s / 1000))).join(', ')} kHz`);
                 }
                 ch.step = hz;
             }

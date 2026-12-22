@@ -2,7 +2,7 @@
 // radio can't use; shown for a review, the write can go on anyway. Errors: the radio can't receive on the channel
 // or its contact is gone; warnings: the rest. A channel that never transmits (Rx only, a P25 control channel) isn't
 // checked for its Tx frequency. From the idea and the code of #40 (mvisions).
-import {frequencyValid} from './codeplug.js';
+import {frequencyCanTransmit, frequencyValid} from './codeplug.js';
 
 function issue(key, params) {
     return {key, params};
@@ -12,8 +12,8 @@ function channelName(ch) {
     return ch.name || `#${ch.number}`;
 }
 
-function neverTransmits(ch) {
-    return ch.rxOnly || ((ch.mode === 'P25') && ch.p25Trunk);
+function neverTransmits(ch) { // AM, USB and LSB: the RF chip transmits FM only
+    return ch.rxOnly || ((ch.mode === 'P25') && ch.p25Trunk) || ['AM', 'USB', 'LSB'].includes(ch.mode);
 }
 
 export function validateCodeplug(cp) {
@@ -27,7 +27,7 @@ export function validateCodeplug(cp) {
         if (!frequencyValid(ch.rx)) {
             errors.push(issue('checkRxFrequency', {name}));
         }
-        if (!neverTransmits(ch) && !frequencyValid(ch.tx)) {
+        if (!neverTransmits(ch) && !frequencyCanTransmit(ch.tx)) {
             warnings.push(issue('checkTxFrequency', {name}));
         }
         if (['DMR', 'P25', 'NXDN'].includes(ch.mode) && ch.contact && !contacts.has(ch.contact)) {
