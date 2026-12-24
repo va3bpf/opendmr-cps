@@ -50,7 +50,7 @@ The first 28 are the OpenGD77 ones, the last 4 OpenDMR's.
 | --- | --- |
 | Channel Number | 1 – 1024 (Replace only) |
 | Channel Name | 16 bytes at most (a Chinese character takes 2); characters without a GB2312 code show as ? |
-| Channel Type | `Analogue` (FM), `Digital` (DMR); OpenDMR also `AM`, `USB`, `LSB`, `P25`, `NXDN`, `M17`, `YSF`, `D-STAR` |
+| Channel Type | `Analogue` (FM), `Digital` (DMR); OpenDMR also `AM`, `USB`, `LSB`, `P25`, `NXDN`, `M17`, `YSF`, `D-STAR`, `TETRA` (receive only) |
 | Rx Frequency | MHz, `439.46250` |
 | Tx Frequency | MHz; empty: the Rx frequency |
 | Bandwidth (kHz) | `12.5` or `25` (analogue) |

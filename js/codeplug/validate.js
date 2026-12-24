@@ -12,8 +12,8 @@ function channelName(ch) {
     return ch.name || `#${ch.number}`;
 }
 
-function neverTransmits(ch) { // AM, USB and LSB: the RF chip transmits FM only
-    return ch.rxOnly || ((ch.mode === 'P25') && ch.p25Trunk) || ['AM', 'USB', 'LSB'].includes(ch.mode);
+function neverTransmits(ch) { // AM, USB and LSB: the RF chip transmits FM only; TETRA: receive only
+    return ch.rxOnly || ((ch.mode === 'P25') && ch.p25Trunk) || ['AM', 'USB', 'LSB', 'TETRA'].includes(ch.mode);
 }
 
 export function validateCodeplug(cp) {

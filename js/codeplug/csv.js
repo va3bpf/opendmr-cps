@@ -2,7 +2,7 @@
 // Contacts.csv, TG_Lists.csv, APRS.csv; the same headers and values), so its files import here as they are, and a list
 // from another CPS can be edited into them by hand or in a spreadsheet. What OpenDMR has more is in columns added at
 // the end of Channels.csv (NAC, Step, Force DMO, RAN, CAN, DG-ID, P25 Trunk, D-STAR Repeater) and in more Channel Type
-// values (AM, USB, LSB, P25, NXDN, M17, YSF, D-STAR).
+// values (AM, USB, LSB, P25, NXDN, M17, YSF, D-STAR, TETRA).
 // docs/csv.md describes the files.
 //
 // Import: the files given (any of them) are told apart by their header; columns are found by name (any case and
@@ -622,7 +622,7 @@ export function importCsv(cp, files, {replace = false, newChannel}) {
             const type = r.cell('Channel Type', 'Mode').toUpperCase();
             ch.mode = ({ANALOGUE: 'FM', ANALOG: 'FM', DIGITAL: 'DMR', '': 'FM'})[type] ?? MODES.find((m) => m === type);
             if (!ch.mode) {
-                fail(`Channel Type "${r.cell('Channel Type')}" is not Analogue, Digital, AM, USB, LSB, P25, NXDN, M17, YSF or D-STAR`);
+                fail(`Channel Type "${r.cell('Channel Type')}" is not Analogue, Digital, AM, USB, LSB, P25, NXDN, M17, YSF, D-STAR or TETRA`);
             }
             const rx = r.cell('Rx Frequency');
             if (rx === '') {

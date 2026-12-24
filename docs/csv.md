@@ -45,7 +45,7 @@
 | --- | --- |
 | Channel Number | 1 – 1024（只在「替换」时用） |
 | Channel Name | 最多 16 字节（汉字算 2 个），GB2312 里没有的字显示成 ? |
-| Channel Type | `Analogue`（FM）、`Digital`（DMR）；OpenDMR 另有 `AM`、`USB`、`LSB`、`P25`、`NXDN`、`M17`、`YSF`、`D-STAR` |
+| Channel Type | `Analogue`（FM）、`Digital`（DMR）；OpenDMR 另有 `AM`、`USB`、`LSB`、`P25`、`NXDN`、`M17`、`YSF`、`D-STAR`、`TETRA`（仅接收） |
 | Rx Frequency | MHz，如 `439.46250` |
 | Tx Frequency | MHz；空 = 和接收一样 |
 | Bandwidth (kHz) | `12.5` 或 `25`（模拟信道） |

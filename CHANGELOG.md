@@ -1,5 +1,18 @@
 # Changelog / 版本记录
 
+## 0.15.0 (2026-12-23)
+
+Goes with OpenDMR 0.13.0. 配合 OpenDMR 0.13.0。
+
+- **TETRA channels**: mode TETRA (receive only) on the Channels page and in CSV import / export (Channel Type
+  `TETRA`); a TETRA channel needs no transmit frequency ([#103](https://github.com/va3bpf/opendmr-cps/pull/103),
+  OpenDMR [#669](https://github.com/va3bpf/OpenDMR/issues/669)).
+  **TETRA 信道**：信道页和 CSV 导入 / 导出（信道类型 `TETRA`）支持 TETRA 模式（只收）；TETRA 信道不需要发射频率。
+- The new Chinese font file (`cjk.bin` from [opendmr-languages](https://github.com/va3bpf/opendmr-languages), with
+  20 px characters) is written on the Languages page as before; update the firmware to 0.13.0 first.
+  新的中文字库（[opendmr-languages](https://github.com/va3bpf/opendmr-languages) 里的 `cjk.bin`，加了 20 号字）照常在
+  「语言」页写入；请先把固件升级到 0.13.0。
+
 ## 0.14.6 (2026-12-22)
 
 Goes with OpenDMR 0.12.10. 配合 OpenDMR 0.12.10。

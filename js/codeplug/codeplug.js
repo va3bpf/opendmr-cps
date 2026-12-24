@@ -11,14 +11,15 @@ import * as SAT from './satellites.js';
 import * as TH from './themes.js';
 import * as BOOT from './boot_image.js';
 
-export const MODES = ['FM', 'DMR', 'P25', 'NXDN', 'M17', 'YSF', 'D-STAR', 'AM', 'USB', 'LSB'];
-export const DIGITAL_MODES = ['DMR', 'P25', 'NXDN', 'M17', 'YSF', 'D-STAR'];
-const OPENDMR_MODE_TAG = 0xA0;       // codeplug.c: byte 37, 0xA1 AM, 0xA2 USB, 0xA3 LSB; 0xA4 P25, 0xA5 NXDN, 0xA6 M17, 0xA7 YSF, 0xA8 D-STAR (byte 24 digital)
+export const MODES = ['FM', 'DMR', 'P25', 'NXDN', 'M17', 'YSF', 'D-STAR', 'TETRA', 'AM', 'USB', 'LSB'];
+export const DIGITAL_MODES = ['DMR', 'P25', 'NXDN', 'M17', 'YSF', 'D-STAR', 'TETRA'];
+const OPENDMR_MODE_TAG = 0xA0;       // codeplug.c: byte 37, 0xA1 AM, 0xA2 USB, 0xA3 LSB; 0xA4 P25, 0xA5 NXDN, 0xA6 M17, 0xA7 YSF, 0xA8 D-STAR, 0xA9 TETRA (byte 24 digital)
 const OPENDMR_MODE_P25 = 0xA4;
 const OPENDMR_MODE_NXDN = 0xA5;
 const OPENDMR_MODE_M17 = 0xA6;
 const OPENDMR_MODE_YSF = 0xA7;
 const OPENDMR_MODE_DSTAR = 0xA8;
+const OPENDMR_MODE_TETRA = 0xA9; // receive only: the radio never transmits on it
 // NXDN's RAN (codeplug.h codeplug_nxdn_ran()): 0 - 63 in byte 44 (DMR's colour code); out of range: 1. 0 receives any
 export const NXDN_RAN_DEFAULT = 1;
 export const NXDN_RAN_MAX = 63;
@@ -478,7 +479,7 @@ export class Codeplug {
         if (raw[24] !== 0) {
             mode = (raw[37] === OPENDMR_MODE_P25) ? 'P25' : (raw[37] === OPENDMR_MODE_NXDN) ? 'NXDN' :
                 (raw[37] === OPENDMR_MODE_M17) ? 'M17' : (raw[37] === OPENDMR_MODE_YSF) ? 'YSF' :
-                (raw[37] === OPENDMR_MODE_DSTAR) ? 'D-STAR' : 'DMR';
+                (raw[37] === OPENDMR_MODE_DSTAR) ? 'D-STAR' : (raw[37] === OPENDMR_MODE_TETRA) ? 'TETRA' : 'DMR';
         } else {
             const index = raw[37] ^ OPENDMR_MODE_TAG;
             mode = ['FM', 'AM', 'USB', 'LSB'][index] ?? 'FM';
@@ -494,7 +495,8 @@ export class Codeplug {
             txTone: toneFromCodeplug(u16(raw, 34)),
             power: raw[25],          // 0: the radio's setting, 1 - 10: POWER_LEVELS[power - 1]
             tot: raw[27] * 15,       // s, 0: off
-            colourCode: (mode === 'P25' || mode === 'NXDN' || mode === 'M17' || mode === 'YSF' || mode === 'D-STAR') ? 1 :
+            colourCode: (mode === 'P25' || mode === 'NXDN' || mode === 'M17' || mode === 'YSF' || mode === 'D-STAR' ||
+                mode === 'TETRA') ? 1 :
                 (raw[44] & 0x0F),
             ran: (raw[44] <= NXDN_RAN_MAX) ? raw[44] : NXDN_RAN_DEFAULT,
             can: (raw[44] <= M17_CAN_MAX) ? raw[44] : 0,
@@ -536,7 +538,7 @@ export class Codeplug {
         raw[24] = DIGITAL_MODES.includes(ch.mode) ? 1 : 0;
         raw[37] = (ch.mode === 'P25') ? OPENDMR_MODE_P25 : (ch.mode === 'NXDN') ? OPENDMR_MODE_NXDN :
             (ch.mode === 'M17') ? OPENDMR_MODE_M17 : (ch.mode === 'YSF') ? OPENDMR_MODE_YSF :
-            (ch.mode === 'D-STAR') ? OPENDMR_MODE_DSTAR :
+            (ch.mode === 'D-STAR') ? OPENDMR_MODE_DSTAR : (ch.mode === 'TETRA') ? OPENDMR_MODE_TETRA :
             (ANALOG_MODE_INDEX[ch.mode] ? (OPENDMR_MODE_TAG | ANALOG_MODE_INDEX[ch.mode]) : 0);
         setU16(raw, 32, toneToCodeplug(ch.rxTone));
         setU16(raw, 34, toneToCodeplug(ch.txTone));
