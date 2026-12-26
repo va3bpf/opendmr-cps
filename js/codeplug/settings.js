@@ -89,6 +89,9 @@ export const GROUPS = [
         // P25 callers looked up in the DMR IDs and contacts (off: their ID only; OpenDMR #126): bit 7 set = off
         {id: 'p25IdLookup', en: 'P25 ID lookup', zh: 'P25 查呼号', es: 'Búsqueda ID P25', at: EXTRA_OPTIONS, o: 4, s: 4,
             b: [7, 1], c: ONOFF, inv: true},
+        // DTMF received on FM (OpenDMR #763): bits 4 - 7 of the P25 hang's byte, 8 = on, others off
+        {id: 'dtmfRx', en: 'DTMF receive', zh: '接收DTMF', es: 'Recepción DTMF', at: EXTRA_OPTIONS, o: 15, s: 1, b: [4, 15],
+            read: (v) => (v === 8 ? 8 : 0), c: [[0, 'Off', '关', 'Desactivado'], [8, 'On', '开', 'Activado']]},
     ]},
     {key: 'sound', en: 'Sound', zh: '声音', es: 'Sonido', items: [
         {id: 'prompt', en: 'Prompt', zh: '提示', es: 'Avisos', o: 95, s: 1, c: [[0, 'Silent', '静音', 'Silencio'], [1, 'Beep', '提示音', 'Pitido'], [2, 'No keys', '无按键音', 'Sin teclas']]},
