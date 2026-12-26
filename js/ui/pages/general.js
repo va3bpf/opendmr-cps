@@ -1,9 +1,11 @@
 // The general page
 
 import * as BOOT from '../../codeplug/boot_image.js';
+import * as UT from '../../codeplug/user_tones.js';
+import * as DL from '../../codeplug/dstar_lists.js';
 import {t} from '../../i18n.js';
 import {VERSION} from '../../version.js';
-import {button, check, el, field, intRange, nameInput, pageHead, pickFiles, select, toast, valueInput} from '../dom.js';
+import {button, check, el, field, iconButton, intRange, nameInput, pageHead, pickFiles, select, toast, valueInput} from '../dom.js';
 import {app, buildTime, checkUnsaved, firmwareRelease} from '../state.js';
 
 /* ---- general ---- */
@@ -128,6 +130,122 @@ function dstarCard() {
             field(t('dstarMessage'), asciiInput(d.message, 20, (v) => (d.message = v.replace(/ +$/, '')), false))));
 }
 
+// D-STAR repeaters (a custom data block, OpenDMR #592): numbered places a D-STAR channel chooses from (Channels: its
+// repeater); the rows filled so far and one empty to add. A place keeps its number: emptied, the channels choosing it
+// go through the D-STAR settings' repeater
+// An input of the D-STAR tables, as wide as its text
+function narrow(input, em) {
+    input.style.width = em + 'em';
+    return input;
+}
+
+function dstarRepeatersCard() {
+    const list = app.codeplug.dstarRepeaters;
+    const modules = [['', '—'], ...'ABCDE'.split('').map((m) => [m, m])];
+    const body = el('tbody');
+    const fill = () => {
+        let last = -1;
+        list.forEach((r, i) => (r.call || r.module) && (last = i));
+        body.replaceChildren(...list.slice(0, Math.min(DL.REPEATERS_MAX, last + 2)).map((r, i) => el('tr', {},
+            el('td', {class: 'dim'}, String(i + 1)),
+            el('td', {}, narrow(asciiInput(r.call, 7, (v) => {
+                r.call = v.trim();
+                fill();
+            }), 7)),
+            el('td', {}, select(modules, r.module, (v) => {
+                r.module = v;
+                fill();
+            })))));
+    };
+    fill();
+    return el('div', {class: 'card form-card'},
+        el('h3', {class: 'card-title'}, t('dstarRepeaters')),
+        el('p', {class: 'muted'}, t('helpDstarRepeaters')),
+        el('div', {class: 'table-wrap'}, el('table', {class: 'grid'},
+            el('thead', {}, el('tr', {}, ['#', t('dstarRepeater'), t('dstarModule')].map((k) => el('th', {}, k)))),
+            body)));
+}
+
+// D-STAR contacts (a custom data block, OpenDMR #524): a name and a YOUR each, picked on the radio with # on a D-STAR
+// channel; the rows and one empty to add
+function dstarContactsCard() {
+    const list = app.codeplug.dstarContacts;
+    const body = el('tbody');
+    const fill = () => {
+        const rows = list.map((c, i) => el('tr', {},
+            el('td', {}, narrow(asciiInput(c.name, 16, (v) => (c.name = v.replace(/ +$/, '')), false), 10)),
+            el('td', {}, narrow(asciiInput(c.your, 8, (v) => {
+                c.your = v.replace(/ +$/, '');
+                if (!c.your.trim()) {
+                    list.splice(i, 1); // no YOUR: gone (it would end the list on the radio)
+                    fill();
+                }
+            }), 7)),
+            el('td', {}, iconButton('trash', t('delete'), () => {
+                list.splice(i, 1);
+                fill();
+                checkUnsaved();
+            }))));
+        if (list.length < DL.CONTACTS_MAX) {
+            const add = {name: '', your: ''};
+            rows.push(el('tr', {},
+                el('td', {}, narrow(asciiInput('', 16, (v) => (add.name = v.replace(/ +$/, '')), false), 10)),
+                el('td', {}, narrow(asciiInput('', 8, (v) => {
+                    add.your = v.replace(/ +$/, '');
+                    if (add.your.trim()) {
+                        list.push(add);
+                        fill();
+                    }
+                }), 7)),
+                el('td', {})));
+        }
+        body.replaceChildren(...rows);
+    };
+    fill();
+    return el('div', {class: 'card form-card'},
+        el('h3', {class: 'card-title'}, t('dstarContacts')),
+        el('p', {class: 'muted'}, t('helpDstarContacts')),
+        el('div', {class: 'table-wrap'}, el('table', {class: 'grid'},
+            el('thead', {}, el('tr', {}, [t('name'), 'YOUR', ''].map((k) => el('th', {}, k)))),
+            body)));
+}
+
+// The user's tones (a custom data block, OpenDMR #364): each a list of Hz/ms notes; empty: the radio's built-in tone
+// (talk permit: none, then only DMR's start beep option). Heard here with Play, a preset to start from
+function userTonesCard() {
+    const tones = app.codeplug.userTones;
+    const labels = {boot: 'toneBoot', talkPermit: 'toneTalkPermit', lowBattery: 'toneLowBattery'};
+    const row = (slot) => {
+        const input = el('input', {value: UT.format(tones[slot]), spellcheck: false, placeholder: t('toneBuiltIn')});
+        const set = (notes) => {
+            tones[slot] = notes;
+            input.value = UT.format(notes);
+            input.classList.remove('invalid');
+            checkUnsaved();
+        };
+        input.addEventListener('change', () => {
+            const notes = UT.parse(input.value.trim());
+            if (notes === null) {
+                input.classList.add('invalid');
+                toast(t('toneBad'));
+                return;
+            }
+            set(notes);
+        });
+        return el('div', {class: 'field wide'},
+            el('label', {}, t(labels[slot])),
+            input,
+            el('div', {class: 'id-sources', style: 'margin-top:4px'},
+                button(t('tonePlay'), null, () => UT.play(tones[slot].length ? tones[slot] : UT.PRESETS[slot]), 'ghost'),
+                button(t('tonePreset'), null, () => set(UT.PRESETS[slot].map((n) => [...n])), 'ghost'),
+                button(t('toneClear'), null, () => set([]), 'ghost')));
+    };
+    return el('div', {class: 'card form-card'},
+        el('h3', {class: 'card-title'}, t('tonesTitle')),
+        el('p', {class: 'muted'}, t('tonesIntro')),
+        el('div', {class: 'fields'}, ...UT.SLOTS.map(row)));
+}
+
 export function viewGeneral(main) {
     const g = app.codeplug.general;
     const info = app.radio ? [
@@ -146,7 +264,10 @@ export function viewGeneral(main) {
                     field(t('nxdnId'), valueInput(g.nxdnId || '', (v) => (g.nxdnId = v || 0),
                         (s) => (s === '' ? 0 : intRange(1, 65535)(s)), (v) => v || ''), {help: 'helpNxdnId'}))),
             dstarCard(),
+            dstarRepeatersCard(),
+            dstarContactsCard(),
             bootImageCard(),
+            userTonesCard(),
             el('div', {class: 'card form-card'},
                 el('h3', {class: 'card-title'}, t('radioInfo')),
                 info ? el('dl', {class: 'info'}, info.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]))

@@ -12,6 +12,8 @@ node tools/web/tests/test-custom-data.mjs  # changed custom data blocks placed b
 node tools/web/tests/test-sms-deletes.mjs  # text messages deleted: written, one deleted during a write kept for the next (js/ui/radio.js)
 node tools/web/tests/test-vfo-power.mjs    # a VFO's power 0 shown as the default, kept 0 until one is picked (js/ui/pages/channels.js)
 node tools/web/tests/test-unsaved.mjs      # the marks of changes not saved to a file or not written to the radio (js/ui/state.js)
+node tools/web/tests/test-dstar-lists.mjs  # D-STAR repeaters and contacts blocks, a channel's repeater number (js/codeplug/dstar_lists.js)
+node tools/web/tests/test-tg-lists-64.mjs  # TG lists up to 64: places 33 .. 64 in their custom data block (js/codeplug/tg_more.js)
 ```
 
 The simulated radios are in the test files: `SimRadio` answers the update program's requests (`DUUPD!`, `L`, `J`, `S`,

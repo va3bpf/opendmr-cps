@@ -15,7 +15,7 @@ is in the last columns of Channels.csv and in more Channel Type values.
 | Channels.csv | the channels, a row each |
 | Zones.csv | zones: Zone Name, then Channel1 … Channel80 the channel names |
 | Contacts.csv | contacts: Contact Name, ID, ID Type, TS Override |
-| TG_Lists.csv | TG lists: TG List Name, then Contact1 … Contact32 the contact names |
+| TG_Lists.csv | TG lists: TG List Name, then Contact1 … Contact32 the contact names (up to Contact64 for a longer list: the radio keeps 64) |
 | APRS.csv | APRS configurations |
 
 The files are UTF-8 (with a BOM, so Excel shows Chinese right), comma separated.

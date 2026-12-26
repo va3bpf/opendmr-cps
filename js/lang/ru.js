@@ -104,7 +104,7 @@ export const LANG = {
         checkGroupContact: 'Список TG {name}: контакта {number} нет',
         writeAnyway: 'Всё равно записать',
         zoneFull: 'В зоне может быть не более 80 каналов',
-        listFull: 'В списке TG может быть не более 32 контактов',
+        listFull: 'В списке TG может быть не более 64 контактов',
         filter: 'Фильтр',
         count: 'Количество',
         vfo: 'VFO',

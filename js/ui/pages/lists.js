@@ -1,6 +1,7 @@
 // The zones and TG lists pages: the list, the members, the candidates
 
 import * as L from '../../codeplug/layout.js';
+import * as TG from '../../codeplug/tg_more.js';
 import {t} from '../../i18n.js';
 import {el, field, iconButton, mhz, nameInput, pageHead, searchBox, toast} from '../dom.js';
 import {app, counts} from '../state.js';
@@ -156,7 +157,7 @@ export function viewRxGroups(main) {
         candidates: () => app.codeplug.contacts.filter((c) => c.callType === 'group').map((c) => c.index),
         label: (i) => byIndex.get(i)?.name ?? `#${i}`,
         sub: (i) => byIndex.get(i)?.id ?? '',
-        max: L.RX_GROUP_CONTACTS,
+        max: TG.MAX,
         fullText: t('listFull'),
         membersTitle: t('contactsInList'),
         add: () => {

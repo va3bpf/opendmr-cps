@@ -1,5 +1,22 @@
 # Changelog / 版本记录
 
+## 0.15.1 (2026-12-25)
+
+Goes with OpenDMR 0.13.1. 配合 OpenDMR 0.13.1。
+
+- **Flasher**: writes the firmware's data file `opendmr_data.bin` together with the firmware. OpenDMR 0.13.1 needs it
+  for digital voice: do not install 0.13.1 with an older CPS ([#106](https://github.com/va3bpf/opendmr-cps/pull/106), OpenDMR [#711](https://github.com/va3bpf/OpenDMR/pull/711)).
+  **刷机**：把固件的数据文件 `opendmr_data.bin` 和固件一起写入。OpenDMR 0.13.1 的数字语音要用它：不要用旧版 CPS 刷 0.13.1。
+- **Tones** (General page): your own boot, talk permit and low battery tones, with Play ([#107](https://github.com/va3bpf/opendmr-cps/pull/107), OpenDMR [#364](https://github.com/va3bpf/OpenDMR/issues/364)).
+  **提示音**（常规页）：自定义开机音、允许发射音和低电量音，可以试听。
+- **D-STAR repeaters and contacts** (General page): 32 repeaters, chosen per channel, and 64 contacts to pick as YOUR
+  on the radio ([#109](https://github.com/va3bpf/opendmr-cps/pull/109), OpenDMR [#592](https://github.com/va3bpf/OpenDMR/issues/592), OpenDMR [#524](https://github.com/va3bpf/OpenDMR/issues/524)).
+  **D-STAR 中继和联系人**（常规页）：32 个中继，每个信道可以各选一个；64 个联系人，在电台上选作 YOUR。
+- **TG lists of up to 64** talk groups, 32 before ([#110](https://github.com/va3bpf/opendmr-cps/pull/110), OpenDMR [#525](https://github.com/va3bpf/OpenDMR/issues/525)).
+  **通话组列表最多 64 个组**，原来是 32 个。
+- Settings: **Bass** and **Treble** ([#108](https://github.com/va3bpf/opendmr-cps/pull/108), OpenDMR [#580](https://github.com/va3bpf/OpenDMR/issues/580)); the auto power off is now **Auto sleep** ([#111](https://github.com/va3bpf/opendmr-cps/pull/111)).
+  设置：**低音** 和 **高音**；自动关机改为 **自动睡眠**。
+
 ## 0.15.0 (2026-12-23)
 
 Goes with OpenDMR 0.13.0. 配合 OpenDMR 0.13.0。

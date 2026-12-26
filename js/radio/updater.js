@@ -1,11 +1,12 @@
 // Firmware update over the running firmware, as tools/debug/fw_update.py: 'D' 'U' "UPD!" makes the firmware stop and
 // hand its RAM to the update program (tools/debug/updater/updater.bin of the chosen OpenDMR release, assets.js), which
-// this drives to write the program flash's firmware area [0xC000, 0x100000). The bootloader below stays as it is: the upgrade mode
+// this drives to write the program flash's firmware area [0xC000, 0x100000), and opendmr_data.bin to the data flash at
+// 0x200000 (an address with DATA_FLAG). The bootloader below stays as it is: the upgrade mode
 // (PTT + SK1) still works whatever happens here. Where the cable loses or damages requests at the speed chosen (its short
 // handshake went through), the update goes on slower, down to 115200 (OpenDMR #267).
 //
 //   'H'                          -> "UPD1" (also once at the start)
-//   'C' addr(4)                  -> 'C' crc32(4) of the 4 KB sector at addr
+//   'C' addr(4)                  -> 'C' crc32(4) of the 4 KB sector at addr (DATA_FLAG | addr: the data flash's)
 //   'W' addr(4) data(4096) crc32(4) -> 'K', or 'E' error(1)
 //   'P' done(2) total(2)         -> 'P', the radio's progress bar
 //   'S' divisor(2)               -> 'S', then the UART at 84 MHz / 16 / divisor ('H' and 'Y' confirm, 0.4 s)
@@ -30,6 +31,10 @@ const UPDATER_AREA = 0x44400;       // tools/debug/updater/updater.ld
 const SECTOR = 4096;
 const FLASH_BASE = 0xC000;          // the firmware area of the program flash
 const FLASH_END = 0x100000;         // the end of the 1 MB program flash (OpenDMR 0.8.1 and later)
+const DATA_FLAG = 0x80000000;       // an address in the data flash (tools/debug/updater/updater.c)
+const DATA_BASE = 0x200000;         // the firmware data area of the data flash (OpenDMR src/services/fwdata.h)
+const DATA_END = 0x280000;
+const DATA_MAGIC = 'ODMRDAT1';      // the start of opendmr_data.bin
 export const LOADER_MARKER = 'DM32-SERIAL-UPDATE-LOADER-1'; // src/services/serial_update.c, in the image
 
 const ERRORS = {
@@ -63,6 +68,27 @@ export function prepareImage(bytes) {
     padded.set(image);
     return padded;
 }
+
+// An opendmr_data.bin prepared for writing: its magic checked, the last sector filled
+export function prepareData(bytes) {
+    if (bytes.length < 64 || String.fromCharCode(...bytes.subarray(0, 8)) !== DATA_MAGIC) {
+        throw new Error('not an OpenDMR firmware data file (opendmr_data.bin): not written');
+    }
+    if (DATA_BASE + bytes.length > DATA_END) {
+        throw new Error(`too big for the firmware data area: ${bytes.length} bytes`);
+    }
+    const padded = new Uint8Array(Math.ceil(bytes.length / SECTOR) * SECTOR).fill(0xFF);
+    padded.set(bytes);
+    return padded;
+}
+
+// An opendmr_data.bin: the magic at its start
+export function isDataFile(bytes) {
+    return bytes.length >= 8 && String.fromCharCode(...bytes.subarray(0, 8)) === DATA_MAGIC;
+}
+
+const addressText = (address) => (address & DATA_FLAG) ? `data 0x${(address & ~DATA_FLAG).toString(16)}`
+    : `0x${address.toString(16)}`;
 
 export class Updater {
     constructor(port = null) {
@@ -275,7 +301,7 @@ export class Updater {
             }
             await sleep(50);
         }
-        throw new LinkError(`no answer to C for 0x${address.toString(16)}`);
+        throw new LinkError(`no answer to C for ${addressText(address)}`);
     }
 
     async writeSector(address, data) {
@@ -305,7 +331,7 @@ export class Updater {
                     error = 5;
                 }
                 if (error !== 1 && error !== 5) {
-                    throw new Error(`sector 0x${address.toString(16)}: ${ERRORS[error] ?? error}`);
+                    throw new Error(`sector ${addressText(address)}: ${ERRORS[error] ?? error}`);
                 }
                 continue;
             }
@@ -314,7 +340,7 @@ export class Updater {
                 return;
             }
         }
-        throw new LinkError(`sector 0x${address.toString(16)}: ${error ? (ERRORS[error] ?? error) : 'no answer'}`);
+        throw new LinkError(`sector ${addressText(address)}: ${error ? (ERRORS[error] ?? error) : 'no answer'}`);
     }
 
     // The radio's progress bar; a lost reply does not matter
@@ -368,13 +394,19 @@ export class Updater {
         throw new Error('the radio did not come back: power it off and on');
     }
 
-    // The image to the radio: the sectors that differ only. progress(done, total) is called per sector,
-    // onSlower(baud) when the cable failed at a speed and the update goes on slower
-    async writeImage(image, progress, force = false, onSlower = null) {
-        const sectors = [];
+    // The image (and the firmware data, prepareData(), or null) to the radio: the sectors that differ only. The data's
+    // first sector, its header, goes last: a run cut short leaves no data that looks whole. progress(done, total) is
+    // called per sector, onSlower(baud) when the cable failed at a speed and the update goes on slower
+    async writeImage(image, progress, force = false, onSlower = null, data = null) {
+        const program = [];
         for (let i = 0; i < image.length; i += SECTOR) {
-            sectors.push([FLASH_BASE + i, image.subarray(i, i + SECTOR)]);
+            program.push([FLASH_BASE + i, image.subarray(i, i + SECTOR)]);
         }
+        const dataSectors = [];
+        for (let i = 0; data && i < data.length; i += SECTOR) {
+            dataSectors.push([(DATA_FLAG | (DATA_BASE + i)) >>> 0, data.subarray(i, i + SECTOR)]);
+        }
+        const sectors = [...dataSectors.slice(1), ...program, ...dataSectors.slice(0, 1)];
         await this.start();
         await this.speedUp();
         this.screen = new Screen(this.s);
@@ -412,7 +444,7 @@ export class Updater {
                 const crc = await this.sectorCrc(address);
                 if (crc !== crc32(data)) {
                     if ((await this.sectorCrc(address)) !== crc) {
-                        throw new LinkError(`the CRC replies for 0x${address.toString(16)} differ`);
+                        throw new LinkError(`the CRC replies for ${addressText(address)} differ`);
                     }
                     found.push([address, data]);
                 }
@@ -427,7 +459,7 @@ export class Updater {
             bad = await different();
         }
         if (bad.length) {
-            throw new Error(`still different: ${bad.map(([a]) => '0x' + a.toString(16)).join(', ')} (the radio ` +
+            throw new Error(`still different: ${bad.map(([a]) => addressText(a)).join(', ')} (the radio ` +
                 'stays in the update: run again)');
         }
         // a moment on the screen before the radio goes: the last message is read

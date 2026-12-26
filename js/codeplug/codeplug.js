@@ -10,6 +10,9 @@ import {RadioSettings} from './settings.js';
 import * as SAT from './satellites.js';
 import * as TH from './themes.js';
 import * as BOOT from './boot_image.js';
+import * as UT from './user_tones.js';
+import * as DL from './dstar_lists.js';
+import * as TG from './tg_more.js';
 
 export const MODES = ['FM', 'DMR', 'P25', 'NXDN', 'M17', 'YSF', 'D-STAR', 'TETRA', 'AM', 'USB', 'LSB'];
 export const DIGITAL_MODES = ['DMR', 'P25', 'NXDN', 'M17', 'YSF', 'D-STAR', 'TETRA'];
@@ -372,6 +375,19 @@ export class Codeplug {
         this.dstar = readDstarSettings((dstarBlock && dstarBlock.length === DSTAR_BLOCK_LENGTH) ?
             img.subarray(dstarBlock.data, dstarBlock.data + DSTAR_BLOCK_LENGTH) : null);
         this.dstarRead = JSON.stringify(this.dstar);
+        const repeatersBlock = this.findCustomBlock(DL.REPEATERS_TYPE);
+        this.dstarRepeaters = DL.readRepeaters(repeatersBlock ?
+            img.subarray(repeatersBlock.data, repeatersBlock.data + repeatersBlock.length) : null);
+        this.dstarRepeatersRead = JSON.stringify(this.dstarRepeaters);
+        const contactsBlock = this.findCustomBlock(DL.CONTACTS_TYPE);
+        this.dstarContacts = DL.readContacts(contactsBlock ?
+            img.subarray(contactsBlock.data, contactsBlock.data + contactsBlock.length) : null);
+        this.dstarContactsRead = JSON.stringify(this.dstarContacts);
+        const tonesBlock = this.findCustomBlock(UT.BLOCK_TYPE);
+        this.userTones = UT.read((tonesBlock && tonesBlock.length === UT.BLOCK_LENGTH) ?
+            img.subarray(tonesBlock.data, tonesBlock.data + UT.BLOCK_LENGTH) : null);
+        this.userTonesRead = JSON.stringify(this.userTones);
+        this.hadUserTonesBlock = !!tonesBlock;
         const langBlock = this.findCustomBlock(LANGUAGE_BLOCK_TYPE);
         const oldLangBlock = this.findCustomBlock(OLD_LANGUAGE_BLOCK_TYPE);
         if (langBlock && langBlock.length === LANGUAGE_BLOCK_LENGTH && img[langBlock.data] === 1) {
@@ -470,6 +486,16 @@ export class Codeplug {
                 this.rxGroups.push({number: i + 1, name: readName(img, at, 16), contacts});
             }
         }
+        // places 33 .. 64 (#525), after a full record
+        const moreBlock = this.findCustomBlock(TG.TYPE);
+        const moreBytes = moreBlock ? img.subarray(moreBlock.data, moreBlock.data + moreBlock.length) : null;
+        for (const g of this.rxGroups) {
+            if (g.contacts.length === L.RX_GROUP_CONTACTS) {
+                g.contacts.push(...TG.readMore(moreBytes, g.number));
+            }
+        }
+        this.hadTgMoreBlock = !!moreBlock;
+        this.tgMoreRead = TG.signature(this.rxGroups);
     }
 
     readChannel(number, at = L.channelAddress(number)) {
@@ -501,7 +527,8 @@ export class Codeplug {
             ran: (raw[44] <= NXDN_RAN_MAX) ? raw[44] : NXDN_RAN_DEFAULT,
             can: (raw[44] <= M17_CAN_MAX) ? raw[44] : 0,
             dgid: (raw[42] === YSF_DGID_TAG && raw[44] <= YSF_DGID_MAX) ? raw[44] : 0,
-            dstarRepeater: raw[42] === DSTAR_TAG && (raw[44] & 1) !== 0, // via the D-STAR settings' repeater
+            dstarRepeater: raw[42] === DSTAR_TAG && (raw[44] & 1) !== 0, // via a repeater or hotspot
+            dstarRepeaterNumber: raw[42] === DSTAR_TAG ? ((raw[44] >> 1) & 0x3F) : 0, // 0 the settings', else of the list
             nac: ((raw[42] & 0xF0) === 0xA0) ? (((raw[42] & 0x0F) << 8) | raw[44]) : P25_NAC_DEFAULT,
             timeslot: (raw[49] & FLAG2_TS2) ? 2 : 1,
             contact: u16(raw, 46),   // contact index, 0: none
@@ -555,7 +582,8 @@ export class Codeplug {
             raw[44] = (ch.dgid >= 0 && ch.dgid <= YSF_DGID_MAX) ? ch.dgid : 0; // as codeplug_set_ysf_dgid()
             raw[42] = YSF_DGID_TAG;
         } else if (ch.mode === 'D-STAR') {
-            raw[44] = ch.dstarRepeater ? 1 : 0; // as codeplug_set_dstar_via_repeater()
+            const number = Math.min(Math.max(ch.dstarRepeaterNumber || 0, 0), DL.REPEATERS_MAX);
+            raw[44] = (number << 1) | (ch.dstarRepeater ? 1 : 0); // as codeplug_set_dstar_via_repeater()
             raw[42] = DSTAR_TAG;
         } else {
             raw[44] = ch.colourCode & 0x0F;
@@ -611,7 +639,7 @@ export class Codeplug {
     static newChannel(number) {
         return {
             number, name: 'CH' + number, mode: 'FM', rx: 145500000, tx: 145500000, rxTone: '', txTone: '',
-            power: 0, tot: 0, colourCode: 1, nac: P25_NAC_DEFAULT, ran: NXDN_RAN_DEFAULT, can: 0, dgid: 0, dstarRepeater: false, timeslot: 1, contact: 0, rxGroup: 0, aprs: 0, wide: true,
+            power: 0, tot: 0, colourCode: 1, nac: P25_NAC_DEFAULT, ran: NXDN_RAN_DEFAULT, can: 0, dgid: 0, dstarRepeater: false, dstarRepeaterNumber: 0, timeslot: 1, contact: 0, rxGroup: 0, aprs: 0, wide: true,
             rxOnly: false, p25Trunk: false, nxdn96: false, ysfVw: false, zoneSkip: false, allSkip: false, vox: false, squelch: 0, beep: true, eco: true,
             forceDmo: false, dmrId: 0, step: 12500, taTx1: 0, taTx2: 0, latitude: null, longitude: null,
             useLocation: false, raw: null,
@@ -650,6 +678,17 @@ export class Codeplug {
 
     // A custom data block (custom_data.c find_block): {at: its header, data, length}; type EMPTY: the first free
     // place; null: none, or no "OpenGD77" header
+    // The user's tones changed (and something to store: tones, or a block to empty)
+    tgMorePending() {
+        const now = TG.signature(this.rxGroups);
+        return (now !== this.tgMoreRead) && (this.hadTgMoreBlock || now !== '[]');
+    }
+
+    userTonesPending() {
+        return (JSON.stringify(this.userTones) !== this.userTonesRead) &&
+            (this.hadUserTonesBlock || !UT.isEmpty(this.userTones));
+    }
+
     findCustomBlock(type, img = this.img, from = L.CUSTOM_DATA + 12) {
         if (new TextDecoder().decode(img.subarray(L.CUSTOM_DATA, L.CUSTOM_DATA + 8)) !== 'OpenGD77') {
             return null;
@@ -798,6 +837,18 @@ export class Codeplug {
         if (JSON.stringify(this.dstar) !== this.dstarRead) {
             out.push({type: DSTAR_BLOCK_TYPE, length: DSTAR_BLOCK_LENGTH});
         }
+        if (JSON.stringify(this.dstarRepeaters) !== this.dstarRepeatersRead) {
+            out.push({type: DL.REPEATERS_TYPE, length: DL.REPEATERS_LENGTH});
+        }
+        if (JSON.stringify(this.dstarContacts) !== this.dstarContactsRead) {
+            out.push({type: DL.CONTACTS_TYPE, length: DL.CONTACTS_LENGTH});
+        }
+        if (this.tgMorePending()) {
+            out.push({type: TG.TYPE, length: TG.LENGTH});
+        }
+        if (this.userTonesPending()) {
+            out.push({type: UT.BLOCK_TYPE, length: UT.BLOCK_LENGTH});
+        }
         if (this.settings.languageDirty || this.settings.language !== this.languageRead) {
             out.push({type: LANGUAGE_BLOCK_TYPE, length: LANGUAGE_BLOCK_LENGTH});
         }
@@ -842,6 +893,24 @@ export class Codeplug {
         if (JSON.stringify(this.dstar) !== this.dstarRead) { // no block made while nothing is changed
             this.storeCustomBlock(DSTAR_BLOCK_TYPE, writeDstarSettings(this.dstar), 'D-STAR settings');
             this.dstarRead = JSON.stringify(this.dstar);
+        }
+        if (JSON.stringify(this.dstarRepeaters) !== this.dstarRepeatersRead) { // no block made while nothing is changed
+            this.storeCustomBlock(DL.REPEATERS_TYPE, DL.writeRepeaters(this.dstarRepeaters), 'D-STAR repeaters');
+            this.dstarRepeatersRead = JSON.stringify(this.dstarRepeaters);
+        }
+        if (JSON.stringify(this.dstarContacts) !== this.dstarContactsRead) {
+            this.storeCustomBlock(DL.CONTACTS_TYPE, DL.writeContacts(this.dstarContacts), 'D-STAR contacts');
+            this.dstarContactsRead = JSON.stringify(this.dstarContacts);
+        }
+        if (this.tgMorePending()) { // no block made while no list is longer than 32, unless one was there
+            this.storeCustomBlock(TG.TYPE, TG.writeMore(this.rxGroups), 'TG lists over 32');
+            this.tgMoreRead = TG.signature(this.rxGroups);
+            this.hadTgMoreBlock = true;
+        }
+        if (this.userTonesPending()) { // no block made for no tones unless one was there
+            this.storeCustomBlock(UT.BLOCK_TYPE, UT.write(this.userTones), 'user tones');
+            this.userTonesRead = JSON.stringify(this.userTones);
+            this.hadUserTonesBlock = true;
         }
         if (this.settings.languageDirty || this.settings.language !== this.languageRead) {
             const block = new Uint8Array(LANGUAGE_BLOCK_LENGTH);
@@ -941,7 +1010,7 @@ export class Codeplug {
                 img[L.RX_GROUP_LENGTHS + i - 1] = 0;
                 continue;
             }
-            const list = g.contacts.slice(0, L.RX_GROUP_CONTACTS);
+            const list = g.contacts.slice(0, L.RX_GROUP_CONTACTS); // the rest in the TG.TYPE block
             img[L.RX_GROUP_LENGTHS + i - 1] = list.length + 1;
             writeName(img, at, 16, g.name);
             fill(img, at + 16, 2 * L.RX_GROUP_CONTACTS, 0);

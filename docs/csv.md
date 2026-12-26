@@ -14,7 +14,7 @@
 | Channels.csv | 信道，一行一个 |
 | Zones.csv | 区域：Zone Name，然后 Channel1 … Channel80 是信道名称 |
 | Contacts.csv | 联系人：Contact Name, ID, ID Type, TS Override |
-| TG_Lists.csv | TG 列表：TG List Name，然后 Contact1 … Contact32 是联系人名称 |
+| TG_Lists.csv | TG 列表：TG List Name，然后 Contact1 … Contact32 是联系人名称（列表更长时到 Contact64：电台最多 64 个） |
 | APRS.csv | APRS 配置 |
 
 文件是 UTF-8（带 BOM，Excel 打开中文不乱码），逗号分隔。

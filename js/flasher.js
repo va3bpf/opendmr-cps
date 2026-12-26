@@ -8,7 +8,7 @@
 
 import {t} from './i18n.js';
 import {icon} from './icons.js';
-import {Updater, prepareImage} from './radio/updater.js';
+import {Updater, prepareImage, prepareData, isDataFile} from './radio/updater.js';
 import {Bootloader, CHIP_DATA, CHIP_PROGRAM} from './radio/bootloader.js';
 import {setRelease, currentRelease, ReleaseMissing} from './radio/assets.js';
 import {crc32} from './codeplug/oddb.js';
@@ -16,6 +16,7 @@ import {crc32} from './codeplug/oddb.js';
 const PROGRAM_SIZE = 1 << 20;          // the GD25Q80
 const DATA_SIZE = 16 << 20;            // the 25Q128
 const FIRMWARE_BASE = 0xC000;          // where opendmr.bin starts in the program flash
+const FWDATA_BASE = 0x200000;          // where opendmr_data.bin starts in the data flash
 const TASKS = ['update', 'install', 'backup'];
 const TASK_TEXT = {update: 'flTaskUpdate', install: 'flTaskInstall', backup: 'flTaskBackup'};
 
@@ -41,7 +42,8 @@ export function createFlasher(deps) {
     const state = {
         busy: false,
         task: null,          // the task chosen; null: from the radio (OpenDMR answering: update, else install)
-        firmware: null,      // {name, size, image}: the release's opendmr.bin, or another file chosen
+        firmware: null,      // {name, size, image, data}: the release's opendmr.bin (and opendmr_data.bin prepared,
+                             // or null: a release before it), or other files chosen
         fromRelease: false,
         saved: {[CHIP_PROGRAM]: null, [CHIP_DATA]: null}, // backup file names made this session
         finished: {}, // update, install, write0 / write1 (a chip written back): what went through (green, and
@@ -204,10 +206,24 @@ export function createFlasher(deps) {
 
     /* ---- firmware update ---- */
 
-    async function pickFirmware(file) {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const image = prepareImage(bytes); // throws when not an OpenDMR firmware with the loader
-        state.firmware = {name: file.name, size: bytes.length, image};
+    // opendmr.bin, and its opendmr_data.bin chosen with it (told apart by its magic)
+    async function pickFirmware(files) {
+        let firmware = null;
+        let data = null;
+        for (const file of Array.from(files)) {
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            if (isDataFile(bytes)) {
+                data = {name: file.name, data: prepareData(bytes)};
+            } else {
+                // throws when not an OpenDMR firmware with the loader
+                firmware = {name: file.name, size: bytes.length, image: prepareImage(bytes)};
+            }
+        }
+        if (!firmware) {
+            throw new Error(t('flNoFirmware'));
+        }
+        state.firmware = {...firmware, name: data ? `${firmware.name} + ${data.name}` : firmware.name,
+            data: data?.data ?? null};
     }
 
     const doUpdate = busyGuard(async (portPromise, force) => {
@@ -228,7 +244,7 @@ export function createFlasher(deps) {
                     lastStep = step;
                     logLine(`${t('flUpdating')} ${done}/${total} (${Math.round((100 * done) / total)} %)`);
                 }
-            }, force, (baud) => logLine(t('idRetrySlower').replace('{baud}', baud)));
+            }, force, (baud) => logLine(t('idRetrySlower').replace('{baud}', baud)), firmware.data);
             const seconds = Math.round((Date.now() - started) / 1000);
             say(`${t('flUpdateDone')} (${written} × 4 KB)`, 1, 1);
             logLine(`${t('flUpdateDone')}: ${written} × 4 KB · ${updater.s.baud} baud · ${seconds} s`, 'ok');
@@ -296,10 +312,14 @@ export function createFlasher(deps) {
         logLine(`${t('flSameRadio')} (0x${at.toString(16)})`);
     }
 
-    // jobs: [{chip, image, name, data}], all in one bootloader session (one power cycle): the firmware ('image': the
-    // program flash from 0xC000), a 1 MB program flash backup, a 16 MB data flash backup
+    // jobs: [{chip, image, fwdata, name, data}], all in one bootloader session (one power cycle): the firmware ('image':
+    // the program flash from 0xC000), its data ('fwdata': the data flash from 0x200000), a 1 MB program flash backup, a
+    // 16 MB data flash backup
     function checkJob(job) {
         const n = job.data.length;
+        if (job.fwdata) {
+            return; // prepareData() checked it
+        }
         if (job.image) {
             if (n === PROGRAM_SIZE) {
                 throw new Error(t('flWrongFileImage'));
@@ -322,13 +342,13 @@ export function createFlasher(deps) {
             logLine(t('flSwitchOffOn'));
             await boot.prepare(() => say(t('flSwitchOffOn')));
             for (const job of jobs) {
-                if (job.chip === CHIP_DATA) {
+                if (job.chip === CHIP_DATA && !job.fwdata) {
                     await checkSameRadio(boot, job.data);
                 }
             }
             let total = 0;
             for (const job of jobs) {
-                const offset = job.image ? FIRMWARE_BASE : 0;
+                const offset = job.image ? FIRMWARE_BASE : (job.fwdata ? FWDATA_BASE : 0);
                 logLine(`${job.name} · ${kb(job.data.length)} · 0x${offset.toString(16)}`);
                 let lastStep = -1;
                 const written = await boot.restore(job.chip, job.data, {
@@ -366,11 +386,13 @@ export function createFlasher(deps) {
     async function pickRelease(files) {
         try {
             const release = await setRelease(files);
-            state.firmware = {name: 'opendmr.bin', size: release.files.firmware.length,
-                image: prepareImage(release.files.firmware)};
+            const data = release.files.data ? prepareData(release.files.data) : null;
+            state.firmware = {name: data ? 'opendmr.bin + opendmr_data.bin' : 'opendmr.bin',
+                size: release.files.firmware.length, image: prepareImage(release.files.firmware), data};
             state.fromRelease = true;
             state.finished = {};
-            logLine(`${t('flRelease')}: ${release.name} · opendmr.bin ${kb(state.firmware.size)}`, 'ok');
+            logLine(`${t('flRelease')}: ${release.name} · opendmr.bin ${kb(state.firmware.size)}` +
+                (data ? ` · opendmr_data.bin ${kb(release.files.data.length)}` : ''), 'ok');
         } catch (e) {
             const text = (e instanceof ReleaseMissing) ? `${t('flReleaseMissing')}: ${e.message}` : e.message;
             logLine(t('error') + ': ' + text, 'bad');
@@ -382,13 +404,13 @@ export function createFlasher(deps) {
     /* ---- the page ---- */
 
     function view(main) {
-        const filePicker = (accept, onFile, directory = false) => {
+        const filePicker = (accept, onFile, directory = false, multiple = false) => {
             const input = el('input', directory ? {type: 'file', webkitdirectory: true, hidden: true}
-                : {type: 'file', accept, hidden: true});
+                : {type: 'file', accept, hidden: true, multiple});
             input.addEventListener('change', async () => {
                 const files = input.files;
                 if (files?.length) {
-                    await onFile(directory ? files : files[0]);
+                    await onFile((directory || multiple) ? files : files[0]);
                 }
                 input.value = '';
             });
@@ -396,9 +418,9 @@ export function createFlasher(deps) {
             return () => input.click();
         };
         const chooseFolder = filePicker('', pickRelease, true);
-        const chooseFirmware = filePicker('.bin,application/octet-stream', async (file) => {
+        const chooseFirmware = filePicker('.bin,application/octet-stream', async (files) => {
             try {
-                await pickFirmware(file);
+                await pickFirmware(files);
                 state.fromRelease = false;
                 logLine(`${t('flUseOther')}: ${state.firmware.name} · ${kb(state.firmware.size)}`);
             } catch (e) {
@@ -406,7 +428,7 @@ export function createFlasher(deps) {
                 toast(t('error') + ': ' + e.message, 8000);
             }
             rerender();
-        });
+        }, false, true);
         // a backup file chosen goes back to its chip at once (the program flash one: back to the stock firmware)
         const restorePicker = (chip) => filePicker('.bin,application/octet-stream', async (file) => {
             const data = new Uint8Array(await file.arrayBuffer());
@@ -459,8 +481,13 @@ export function createFlasher(deps) {
         } else if (task === 'install') {
             panel = [stepList([{
                 title: t('flInstallStock'), done: !!state.finished.install, sub: state.finished.install || t('flInstallSub'),
-                action: button(t('flInstall'), 'upload', () => withPort((p) => doWrite(p, t('flInstallStock'),
-                    [{chip: CHIP_PROGRAM, image: true, name: state.firmware.name, data: state.firmware.image}],
+                // the data first: until the new firmware is there nothing reads it (the stock firmware's fonts
+                // and voice prompts had that place)
+                action: button(t('flInstall'), 'upload', () => withPort((p) => doWrite(p, t('flInstallStock'), [
+                    ...(state.firmware.data ? [{chip: CHIP_DATA, fwdata: true, name: 'opendmr_data.bin',
+                        data: state.firmware.data}] : []),
+                    {chip: CHIP_PROGRAM, image: true, name: state.firmware.name.split(' + ')[0],
+                        data: state.firmware.image}],
                     'install'), 'install'),
                 {primary: true, disabled: !release || !state.firmware}),
             }])];

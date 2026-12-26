@@ -104,7 +104,7 @@ export const LANG = {
         checkGroupContact: 'Lista TG {name}: el contacto {number} no existe',
         writeAnyway: 'Escribir de todos modos',
         zoneFull: 'Una zona admite como máximo 80 canales',
-        listFull: 'Una lista TG admite como máximo 32 contactos',
+        listFull: 'Una lista TG admite como máximo 64 contactos',
         filter: 'Filtro',
         count: 'Cantidad',
         vfo: 'VFO',

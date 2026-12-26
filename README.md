@@ -25,7 +25,7 @@
 ## 刷写与备份
 
 侧栏最后的 **刷写与备份**（Flasher）页使用页面顶部连接的串口和速率设置，以及你选择的、解压后的 OpenDMR 发布目录：固件
-（`opendmr.bin`）和写进电台 RAM 的两个程序（`tools/debug/updater/updater.bin`、`tools/backup/dumper/dumper.bin`）都来自
+（`opendmr.bin`，以及写在数据 Flash 0x200000 的固件数据 `opendmr_data.bin`）和写进电台 RAM 的两个程序（`tools/debug/updater/updater.bin`、`tools/backup/dumper/dumper.bin`）都来自
 这个目录，保证是同一个版本。每次做一个任务，按步骤来：
 
 - **更新 OpenDMR**：通过写频线只写不同的扇区，不用 PTT + SK1 升级模式，和 OpenDMR 的 `tools/debug/fw_update.py` 一样。

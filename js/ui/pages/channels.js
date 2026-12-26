@@ -6,8 +6,18 @@ import {t} from '../../i18n.js';
 import {button, check, el, field, iconButton, intRange, mhz, nameInput, pageHead, parseMhz, searchBox, select,
     valueInput} from '../dom.js';
 import {parseDegrees, showDegrees} from './aprs.js';
+import * as DL from '../../codeplug/dstar_lists.js';
 import {app, counts} from '../state.js';
 
+
+// A D-STAR channel's repeater (OpenDMR #592): the D-STAR settings' (General), or a place of the D-STAR repeaters list
+function dstarRepeaterOptions() {
+    const d = app.codeplug.dstar;
+    const settings = (d.repeater && d.module) ? `${d.repeater} ${d.module}` : '—';
+    return [[0, `${t('dstarSettingsRepeater')} (${settings})`],
+        ...app.codeplug.dstarRepeaters.map((r, i) => [i + 1, r]).filter(([, r]) => DL.repeaterUsable(r))
+            .map(([n, r]) => [n, `${n}: ${r.call} ${r.module}`])];
+}
 function contactName(index) {
     const c = app.codeplug.contacts.find((x) => x.index === index);
     return c ? c.name : '';
@@ -88,6 +98,8 @@ function channelEditor(ch, opts) {
                 ysf ? field(t('ysfVoice'), select([[0, t('ysfDn')], [1, t('ysfVw')]], ch.ysfVw ? 1 : 0,
                     (v) => set('ysfVw')(v === '1')), {help: 'helpYsfVoice'}) : null,
                 dstar ? check(t('dstarViaRepeater'), ch.dstarRepeater, set('dstarRepeater'), 'helpDstarViaRepeater') : null,
+                dstar ? field(t('dstarChannelRepeater'), select(dstarRepeaterOptions(), ch.dstarRepeaterNumber || 0,
+                    (v) => set('dstarRepeaterNumber')(+v)), {help: 'helpDstarChannelRepeater'}) : null,
                 (nxdn || m17 || ysf || dstar) ? null : p25 ? field(t('nac'), valueInput(ch.nac, set('nac'), (s) => {
                     const hex = s.trim().split(/\s/)[0];
                     const v = /^[0-9a-fA-F]{1,3}$/.test(hex) ? parseInt(hex, 16) : NaN;
@@ -241,7 +253,9 @@ export function viewChannels(main) {
         }
         if (ch.mode === 'D-STAR') {
             const d = app.codeplug.dstar;
-            return ch.dstarRepeater ? `RPT ${d.repeater || '?'} ${d.module || '?'}` : 'DIRECT';
+            const r = app.codeplug.dstarRepeaters[(ch.dstarRepeaterNumber || 0) - 1];
+            return !ch.dstarRepeater ? 'DIRECT' : DL.repeaterUsable(r) ? `RPT ${r.call} ${r.module}` :
+                `RPT ${d.repeater || '?'} ${d.module || '?'}`;
         }
         return [ch.rxTone, ch.txTone].some((x) => x) ? `${ch.rxTone || '—'} / ${ch.txTone || '—'}` : '';
     }

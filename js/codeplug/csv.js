@@ -17,6 +17,7 @@ import {MODES, POWER_LEVELS, STEPS_HZ, P25_NAC_DEFAULT, NXDN_RAN_DEFAULT, NXDN_R
     TA_TX, CALL_TYPES, APRS_CONFIGS_MAX, newAprsConfig,
     toneFromCodeplug, toneToCodeplug, frequencyValid, DCS} from './codeplug.js';
 import * as L from './layout.js';
+import * as TG from './tg_more.js';
 import * as gb from '../gb2312.js';
 
 export const FILES = {
@@ -194,11 +195,13 @@ export function exportCsv(cp) {
         ...cp.contacts.map((c) => [c.name, c.id, CONTACT_TYPES[CALL_TYPES.indexOf(c.callType)],
             c.timeslot === 0 ? 'Disabled' : c.timeslot])])});
     const byIndex = new Map(cp.contacts.map((c) => [c.index, c.name]));
+    // 32 contact columns as other CPS write, more only for a longer list (#525)
+    const tgColumns = Math.max(L.RX_GROUP_CONTACTS, ...cp.rxGroups.map((g) => g.contacts.length));
     files.push({name: FILES.tgLists, text: csvText([
-        ['TG List Name', ...Array.from({length: L.RX_GROUP_CONTACTS}, (_, i) => `Contact${i + 1}`)],
+        ['TG List Name', ...Array.from({length: tgColumns}, (_, i) => `Contact${i + 1}`)],
         ...cp.rxGroups.map((g) => {
             const names = g.contacts.map((i) => byIndex.get(i)).filter((n) => n !== undefined);
-            return [g.name, ...names, ...new Array(L.RX_GROUP_CONTACTS - names.length).fill('')];
+            return [g.name, ...names, ...new Array(tgColumns - names.length).fill('')];
         })])});
     files.push({name: FILES.aprs, text: csvText([['APRS config Name', 'SSID', 'Via1', 'Via1 SSID', 'Via2', 'Via2 SSID',
         'Icon table', 'Icon', 'Comment text', 'Ambiguity', 'Use position', 'Latitude', 'Longitude', 'TX Frequency',
@@ -556,8 +559,8 @@ export function importCsv(cp, files, {replace = false, newChannel}) {
                 const i = contactIndex(m, true);
                 if (!i) {
                     ctx.warn(`contact "${m}" not in the contacts, left out`);
-                } else if (members.length >= L.RX_GROUP_CONTACTS) {
-                    ctx.warn(`${L.RX_GROUP_CONTACTS} contacts at most, "${m}" left out`);
+                } else if (members.length >= TG.MAX) {
+                    ctx.warn(`${TG.MAX} contacts at most, "${m}" left out`);
                 } else {
                     members.push(i);
                 }
