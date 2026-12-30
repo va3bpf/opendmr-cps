@@ -393,7 +393,10 @@ table.grid td.name { font-weight: 550; max-width: 220px; overflow: hidden; text-
 /* ---- general ---- */
 .debug-log { font-family: var(--mono, ui-monospace, Consolas, monospace); font-size: 12px; white-space: pre-wrap;
   word-break: break-all; max-height: 320px; overflow: auto; margin: 0; }
-.general-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+.general-cards {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; align-items: start; align-content: start;
+    flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; /* the page scrolls here, its head stays */
+}
 .card-title { margin: 0 0 14px; font-size: 14px; }
 dl.info { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
 dl.info dt { color: var(--muted); }
@@ -428,6 +431,7 @@ textarea { font: 12px/1.4 ui-monospace, Consolas, monospace; width: 100%; paddin
 dialog.dialog { padding: 18px; width: min(720px, 92vw); border: 1px solid var(--line); color: var(--text); }
 dialog.dialog::backdrop { background: rgba(10, 15, 25, .35); }
 dialog.dialog h3 { margin: 0 0 10px; }
+.settings-diff { max-height: 45vh; overflow: auto; margin-top: 10px; } /* a file's settings against the radio's */
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .pick-list { max-height: 55vh; border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
 .item.pick { cursor: pointer; }

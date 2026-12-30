@@ -38,14 +38,22 @@ function counts() {
     $('countSms').textContent = app.codeplug.sms.inbox.length || '';
 }
 
+let shownTab = null;
+
 function render() {
     counts();
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === app.tab));
     const main = $('content');
+    // the same page drawn again (a value picked) stays where it was scrolled to
+    const scrolled = (shownTab === app.tab) ? (main.querySelector('.general-cards')?.scrollTop ?? 0) : 0;
+    shownTab = app.tab;
     main.replaceChildren();
     ({channels: viewChannels, zones: viewZones, contacts: viewContacts, rxGroups: viewRxGroups, vfo: viewVfo,
         general: viewGeneral, radioSettings: viewRadioSettings, satellites: viewSatellites, dmrIds: viewDmrIds,
         lockouts: viewLockouts, sms: viewSms, sstv: viewSstv, aprs: viewAprs, debug: viewDebug, themes: viewThemes, languages: viewLanguages, flasher: flasherView.view})[app.tab](main);
+    if (scrolled) {
+        main.querySelector('.general-cards').scrollTop = scrolled;
+    }
     checkUnsaved();
 }
 

@@ -7,7 +7,7 @@ import {button, check, el, field, iconButton, intRange, mhz, nameInput, pageHead
     valueInput} from '../dom.js';
 import {parseDegrees, showDegrees} from './aprs.js';
 import * as DL from '../../codeplug/dstar_lists.js';
-import {app, counts} from '../state.js';
+import {app, counts, radioSettings} from '../state.js';
 
 
 // A D-STAR channel's repeater (OpenDMR #592): the D-STAR settings' (General), or a place of the D-STAR repeaters list
@@ -29,9 +29,11 @@ function rxGroupName(number) {
 
 /* ---- the channel editor (channels and VFOs) ---- */
 
-// The radio's default power (Radio settings), null when its settings are not read
+// The default power (Radio settings) the radio has after a write, null when not known: the editor's settings are only
+// written when changed here, those of an opened file are not (OpenDMR #804)
 function defaultPower() {
-    return app.codeplug.settings.valid ? Math.min(app.codeplug.settings.get('txPower'), POWER_LEVELS.length - 1) + 1 : null;
+    const s = radioSettings();
+    return s?.valid ? Math.min(s.get('txPower'), POWER_LEVELS.length - 1) + 1 : null;
 }
 
 // The power of a channel or VFO: its own. 0 (written so before) follows the default power; a VFO shows it as its own,

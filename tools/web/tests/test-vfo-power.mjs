@@ -70,6 +70,7 @@ img.fill(0, SETTINGS, SETTINGS + 108);
 img[SETTINGS] = 0x7B; // settings.c magic 0x477B
 img[SETTINGS + 1] = 0x47;
 img[SETTINGS + 66] = 8; // txPower: 10 W
+app.radioImage = Uint8Array.from(img); // as Read radio leaves it
 app.codeplug = new Codeplug(img);
 app.codeplug.vfos.forEach((v) => (v.power = 0));
 assert.equal(app.codeplug.settings.valid, true);
@@ -92,7 +93,21 @@ main = new FakeNode('main');
 viewVfo(main);
 assert.equal(powerSelect(main).shown, '3', 'and shown');
 
-app.codeplug.settings.img[SETTINGS] = 0; // the radio's settings not read: the default is not known
+// a file opened whose default power (10 W) differs from the radio's (+W-): the write leaves the radio's settings, so the
+// radio's own default is the one shown, unless the setting is changed here (OpenDMR #804)
+const shownB = () => {
+    app.selectedVfo = 1;
+    const m = new FakeNode('main');
+    viewVfo(m);
+    return powerSelect(m).shown;
+};
+app.radioImage[SETTINGS + 66] = 9;
+assert.equal(shownB(), '10', "the radio's default, not the file's");
+app.codeplug.settings.set('txPower', 8);
+assert.equal(shownB(), '9', 'changed here: written, so shown');
+app.codeplug.settings.dirty = false;
+
+app.radioImage = null; // a file opened, no radio read: the default is not known
 app.selectedVfo = 1;
 main = new FakeNode('main');
 viewVfo(main);

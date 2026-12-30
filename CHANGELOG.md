@@ -1,5 +1,27 @@
 # Changelog / 版本记录
 
+## 0.15.4 (2026-12-30)
+
+Goes with OpenDMR 0.13.4. 配合 OpenDMR 0.13.4。
+
+- **Write radio asks about the radio settings of an opened file** when they differ from the radio's: keep the radio's, or
+  write the file's. They were left out without a word before, so a default power saved in a file never reached the
+  radio ([#122](https://github.com/va3bpf/opendmr-cps/pull/122), OpenDMR [#804](https://github.com/va3bpf/OpenDMR/issues/804)).
+  **写入电台时会询问文件里的电台设置**：打开的文件和电台里的设置不一样时，列出不同的项，可以保留电台的，也可以写入文件的。
+  以前不写也不提示，文件里存的默认功率到不了电台。
+- **The default power shown on a channel** is the one the radio really has after the write
+  ([#121](https://github.com/va3bpf/opendmr-cps/pull/121), OpenDMR [#804](https://github.com/va3bpf/OpenDMR/issues/804)).
+  **信道上显示的默认功率** 是写入后电台实际使用的功率。
+- **The General page scrolls**: its lower part could not be reached on a small window
+  ([#121](https://github.com/va3bpf/opendmr-cps/pull/121), OpenDMR [#808](https://github.com/va3bpf/OpenDMR/issues/808)).
+  **「常规」页可以滚动**：窗口较小时，以前看不到下面的内容。
+- **TG lists never written on the radio** no longer give "contact 65535 does not exist" warnings
+  ([#123](https://github.com/va3bpf/opendmr-cps/pull/123), OpenDMR [#815](https://github.com/va3bpf/OpenDMR/issues/815)).
+  **电台里从没写过的 TG 列表** 不再报「联系人 65535 不存在」。
+- Settings: **Timeout beep** is marked as being for firmware up to 0.13.3; OpenDMR 0.13.4 no longer has it
+  (OpenDMR [#822](https://github.com/va3bpf/OpenDMR/pull/822)).
+  设置：**超时提示** 标明只用于 0.13.3 及以前的固件，OpenDMR 0.13.4 已去掉这个提示音。
+
 ## 0.15.3 (2026-12-28)
 
 Goes with OpenDMR 0.13.3. 配合 OpenDMR 0.13.3。

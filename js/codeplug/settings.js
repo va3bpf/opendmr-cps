@@ -25,7 +25,7 @@ const db3 = (v) => `${(2 - v) * 3}dB`;
 
 // An item: o offset, s size (1, 2, 4), b [shift, mask] in that field, signed; c choices [value, en, zh, es], or a number
 // n [min, max] with f(value) -> its label; inv: a bool shown the other way round; when(s): applies; at: the field's
-// base address when not SETTINGS
+// base address when not SETTINGS; own: of this one radio, not taken from a file (fileDifferences())
 export const GROUPS = [
     {key: 'general', en: 'General', zh: '通用', es: 'General', items: [
         {id: 'keyLong', en: 'Key long', zh: '长按', es: 'Pulsación larga', o: 103, s: 1, n: [1, 90], f: tenths},
@@ -33,7 +33,7 @@ export const GROUPS = [
         {id: 'autoLock', en: 'Auto lock', zh: '自动锁键', es: 'Bloqueo automático', o: 105, s: 1, n: [0, 30],
             f: (v) => (v === 0 ? ['Off', '关', 'Desactivado'] : `${v >> 1}${v & 1 ? '.5' : ''}min`)},
         {id: 'hotspot', en: 'Hotspot', zh: '热点', es: 'Hotspot', o: 83, s: 1, c: [[0, 'Off', '关', 'Desactivado'], [1, 'MMDVM', 'MMDVM', 'MMDVM'], [2, 'BlueDV', 'BlueDV', 'BlueDV']]},
-        {id: 'battCal', en: 'Batt. Cal', zh: '电池校准', es: 'Calib. batería', o: 97, s: 1, b: [0, 15], n: [0, 10],
+        {id: 'battCal', own: true, en: 'Batt. Cal', zh: '电池校准', es: 'Calib. batería', o: 97, s: 1, b: [0, 15], n: [0, 10],
             f: (v) => `${v > 5 ? '+' : v < 5 ? '-' : ''}${(Math.abs(v - 5) / 10).toFixed(1)}V`},
         {id: 'eco', en: 'Eco level', zh: '省电级别', es: 'Nivel de ahorro', o: 101, s: 1, n: [0, 5], f: (v) => String(v)},
         {id: 'safePowerOn', en: 'Safe power-on', zh: '安全开机', es: 'Encendido seguro', o: 36, s: 4, b: [14, 1], c: ONOFF},
@@ -43,7 +43,7 @@ export const GROUPS = [
         {id: 'apoRf', en: 'Sleep: RF is activity', zh: '睡眠：信号算操作', es: 'Sleep: RF is activity', o: 36, s: 4, b: [13, 1], c: [[0, 'No', '否', 'No'], [1, 'Yes', '是', 'Sí']],
             when: (g) => g('apo') !== 0},
         {id: 'satellite', en: 'Satellite', zh: '卫星', es: 'Satélite', o: 36, s: 4, b: [9, 1], c: [[0, 'Manual', '手动', 'Manual'], [1, 'Auto', '自动', 'Automático']]},
-        {id: 'gps', en: 'GPS', zh: 'GPS', es: 'GPS', o: 106, s: 1, c: [[0, 'Not detected', '未检测到', 'No detectado'], [1, 'Off', '关', 'Desactivado'], [2, 'On', '开', 'Activado'], [3, 'NMEA', 'NMEA', 'NMEA']]},
+        {id: 'gps', own: true, en: 'GPS', zh: 'GPS', es: 'GPS', o: 106, s: 1, c: [[0, 'Not detected', '未检测到', 'No detectado'], [1, 'Off', '关', 'Desactivado'], [2, 'On', '开', 'Activado'], [3, 'NMEA', 'NMEA', 'NMEA']]},
         // a language code: English, or a language file in the radio (the Languages page); the page builds its list
         {id: 'language', en: 'Language', zh: '语言', es: 'Idioma', o: 36, s: 4, b: [19, 1], language: true},
     ]},
@@ -95,7 +95,8 @@ export const GROUPS = [
     ]},
     {key: 'sound', en: 'Sound', zh: '声音', es: 'Sonido', items: [
         {id: 'prompt', en: 'Prompt', zh: '提示', es: 'Avisos', o: 95, s: 1, c: [[0, 'Silent', '静音', 'Silencio'], [1, 'Beep', '提示音', 'Pitido'], [2, 'No keys', '无按键音', 'Sin teclas']]},
-        {id: 'timeoutBeep', en: 'Timeout beep', zh: '超时提示', es: 'Aviso de fin de tiempo', o: 67, s: 1, n: [0, 4],
+        // Not in 0.13.4 and newer: the beep went out on the air (OpenDMR #822)
+        {id: 'timeoutBeep', en: 'Timeout beep (to 0.13.3)', zh: '超时提示（0.13.3 及以前）', es: 'Aviso de fin de tiempo (hasta 0.13.3)', o: 67, s: 1, n: [0, 4],
             f: (v) => (v ? `${v * 5}s` : ['N/A', '无', 'N/D']), when: (g) => g('prompt') !== 0},
         {id: 'beepVolume', en: 'Beep volume', zh: '提示音量', es: 'Volumen de avisos', o: 68, s: 1, n: [0, 10], f: db3, when: (g) => g('prompt') !== 0},
         {id: 'dmrBeep', en: 'DMR beep', zh: 'DMR提示音', es: 'Aviso DMR', o: 13, s: 1, b: [0, 3],
@@ -160,6 +161,7 @@ export class RadioSettings {
         this.dtmfDirty = false; // the DTMF timing (written on its own: not in the settings)
         this.extraDirty = false; // OpenDMR's extra options block (written on its own)
         this.languageDirty = false;
+        this.fromFile = false; // of an opened file: a write asks whether they go to the radio
         const item = BY_ID.get('language');
         const v = this.field(item);
         this.language = (Math.floor(v / (2 ** item.b[0])) & item.b[1]) ? 'zh' : 'en'; // bit 19: Chinese
@@ -268,5 +270,18 @@ export class RadioSettings {
             return false;
         }
         return !item.when || item.when((id) => this.get(id));
+    }
+
+    // The settings that differ in radio (another RadioSettings) and can be set there: [{item, file, radio}], the values
+    // of both. Left out: the radio's own, the language (a block of its own), values the item doesn't have
+    fileDifferences(radio) {
+        if (!this.valid || !radio.valid) {
+            return [];
+        }
+        const has = (item, v) => (item.c ? item.c.some(([x]) => x === v) : (v >= item.n[0] && v <= item.n[1]));
+        return GROUPS.flatMap((g) => g.items)
+            .filter((item) => !item.own && !item.language && this.applies(item) && (item.at !== EXTRA_OPTIONS || radio.extraValid))
+            .map((item) => ({item, file: this.get(item.id), radio: radio.get(item.id)}))
+            .filter((d) => d.file !== d.radio && has(d.item, d.file));
     }
 }

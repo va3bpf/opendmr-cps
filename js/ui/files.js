@@ -32,6 +32,7 @@ export async function openFile(file) {
         return;
     }
     app.codeplug = new Codeplug(data.slice(head.length));
+    app.codeplug.settings.fromFile = true;
     app.selectedChannel = null;
     markKept('file');
     render();

@@ -483,8 +483,11 @@ export class Codeplug {
         }
         this.rxGroups = [];
         for (let i = 0; i < L.RX_GROUPS_MAX; i++) {
-            if (img[L.RX_GROUP_LENGTHS + i] !== 0) {
-                const at = L.RX_GROUPS + (i * L.RX_GROUP_SIZE);
+            const at = L.RX_GROUPS + (i * L.RX_GROUP_SIZE);
+            const length = img[L.RX_GROUP_LENGTHS + i]; // its contacts + 1
+            // Erased flash is no list: its length 0xFF, or a valid one over an erased record (this CPS wrote erased
+            // ones back so before OpenDMR #815)
+            if ((length !== 0) && (length <= L.RX_GROUP_CONTACTS + 1) && (u16(img, at + 16) !== 0xFFFF)) {
                 const contacts = [];
                 for (let j = 0; j < L.RX_GROUP_CONTACTS; j++) {
                     const c = u16(img, at + 16 + (2 * j));

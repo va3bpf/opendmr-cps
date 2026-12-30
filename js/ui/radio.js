@@ -3,12 +3,14 @@
 import {Codeplug, CustomDataDamaged} from '../codeplug/codeplug.js';
 import * as L from '../codeplug/layout.js';
 import * as ODDB from '../codeplug/oddb.js';
-import {DTMF_DURATIONS_SIZE, EXTRA_OPTIONS, EXTRA_OPTIONS_SIZE, SETTINGS, SETTINGS_SIZE} from '../codeplug/settings.js';
+import {DTMF_DURATIONS_SIZE, EXTRA_OPTIONS, EXTRA_OPTIONS_SIZE, RadioSettings, SETTINGS, SETTINGS_SIZE}
+    from '../codeplug/settings.js';
 import * as SMS from '../codeplug/sms.js';
 import {validateCodeplug, validationLines} from '../codeplug/validate.js';
-import {t} from '../i18n.js';
+import {localText, t} from '../i18n.js';
 import {radioBaud, RadioLink, SPEED_MAX, SPEED_MIN, SPEED_SETTING_KEY} from '../radio/link.js';
 import {$, dialog, el, progress, status, toast} from './dom.js';
+import {settingText} from './pages/radio_settings.js';
 import {fetchTles, loadTleCatalog, refreshOrbits, satAgeDays} from './pages/satellites.js';
 import {app, beginTransfer, endTransfer, lastStored, markKept, noteStored, online, render, setConnected, settingsPart,
     showRadio, snapshot} from './state.js';
@@ -278,6 +280,11 @@ export async function writeRadio() {
         for (const [a, b] of ranges) {
             target.set(cp.img.subarray(a, b), a);
         }
+        if (!await askFileSettings(cp, target)) {
+            await app.link.closeScreen();
+            status('');
+            return;
+        }
         // what this write sends: the records as last stored (a Save file meanwhile stores them again), the settings as
         // the radio will have them; an edit made from here on stays marked
         const sending = lastStored() + '\n' + settingsPart(target);
@@ -293,6 +300,7 @@ export async function writeRadio() {
         const sentBlocks = [...cp.pendingBlocks];
         const sentDeletes = [...cp.smsDeletes];
         const sent = () => {
+            cp.settings.fromFile = false; // answered
             cp.customRanges = cp.customRanges.filter((r) => !sentRanges.has(r));
             cp.smsDeletes = cp.smsDeletes.filter((m) => !sentDeletes.includes(m));
             for (const [type, entry] of sentBlocks) {
@@ -361,6 +369,32 @@ export async function writeRadio() {
         progress(0, 0);
         endTransfer();
     }
+}
+
+// The settings of an opened file aren't sent by themselves: where they differ from the radio's (target, its image) the
+// user is asked, until a write of that file went through, and those picked go into target. false: the write is cancelled
+async function askFileSettings(cp, target) {
+    const radio = new RadioSettings(target);
+    const differ = cp.settings.fromFile ? cp.settings.fileDifferences(radio) : [];
+    if (differ.length) {
+        await app.link.speedDown(); // the radio leaves a faster speed by itself after 5 s without a request
+        const answer = await dialog(t('fileSettings'), el('div', {},
+            el('p', {}, t('fileSettingsAsk')),
+            el('div', {class: 'settings-diff'}, el('table', {class: 'grid'},
+                el('thead', {}, el('tr', {}, ['fileSettingsName', 'fileSettingsFile', 'fileSettingsRadio']
+                    .map((k) => el('th', {}, t(k))))),
+                el('tbody', {}, differ.map((d) => el('tr', {}, el('td', {}, localText(d.item)),
+                    el('td', {}, settingText(d.item, d.file)), el('td', {}, settingText(d.item, d.radio)))))))),
+        [[t('cancel'), null, 'ghost'], [t('fileSettingsKeep'), 'keep'], [t('fileSettingsWrite'), 'write', 'primary']]);
+        if (!answer) {
+            return false;
+        }
+        if (answer === 'write') {
+            differ.forEach((d) => radio.set(d.item.id, d.file));
+        }
+        await fixedSpeedUp();
+    }
+    return true;
 }
 
 // The changed custom data blocks into target, the radio's image: when its chain is broken where one needs a new place,

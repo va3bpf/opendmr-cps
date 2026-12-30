@@ -3,7 +3,8 @@
 
 import {Codeplug} from '../codeplug/codeplug.js';
 import * as L from '../codeplug/layout.js';
-import {DTMF_DURATIONS_SIZE, EXTRA_OPTIONS, EXTRA_OPTIONS_SIZE, SETTINGS, SETTINGS_SIZE} from '../codeplug/settings.js';
+import {DTMF_DURATIONS_SIZE, EXTRA_OPTIONS, EXTRA_OPTIONS_SIZE, RadioSettings, SETTINGS, SETTINGS_SIZE}
+    from '../codeplug/settings.js';
 import {t} from '../i18n.js';
 import {$, el, fitTopbar, status, toast} from './dom.js';
 
@@ -169,6 +170,15 @@ function radioSettingsPart(cp) {
     const sent = [s.dirty && s.valid, s.extraDirty && s.extraValid, s.dtmfDirty]; // as SETTINGS_RANGES
     const radio = app.radioImage ?? cp.img;
     return SETTINGS_RANGES.map(([a, n], i) => hex((sent[i] ? cp.img : radio).subarray(a, a + n))).join(' ');
+}
+
+// The same as RadioSettings, null when not known: a file opened, the radio not read yet
+export function radioSettings() {
+    const s = app.codeplug.settings;
+    if (s.dirty && s.valid) {
+        return s;
+    }
+    return app.radioImage ? new RadioSettings(app.radioImage) : null;
 }
 
 // The records as last put in the image (storeCodeplug(): Save file, Export CSV, Write radio): what a write sends

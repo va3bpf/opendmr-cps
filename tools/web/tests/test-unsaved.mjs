@@ -515,14 +515,25 @@ await writeRadio();
 assert.equal(document.getElementById('status').textContent, t('nothingToWrite'));
 marks(true, false, '"Nothing changed": the radio has it');
 
-{ // a file with other radio settings opened and written: the radio keeps its own (not changed here); a setting
+// Write radio, its question about the opened file's settings answered
+async function writeAnswered(label) {
+    const before = dialogs.length;
+    const done = writeRadio();
+    for (let i = 0; i < 50 && dialogs.length === before; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    press(label);
+    await done;
+}
+
+{ // a file with other radio settings opened and written: asked, the radio keeps its own when told so; a setting
     // changed and put back is then sent as the file has it, so it is marked
     const file = new Codeplug(flash.slice());
     const eco = file.settings.get('eco');
     file.settings.set('eco', (eco + 1) % 6);
     file.store();
     await openFile(new Blob([new TextEncoder().encode('OPENDMR-CPS 1\n'), file.img]));
-    await writeRadio();
+    await writeAnswered(t('fileSettingsKeep'));
     assert.equal(new Codeplug(flash.slice()).settings.get('eco'), eco, 'the radio kept its own');
     marks(false, false, 'nothing changed here to send');
     app.codeplug.settings.set('eco', (eco + 2) % 6);
@@ -531,6 +542,40 @@ marks(true, false, '"Nothing changed": the radio has it');
     await writeRadio();
     assert.equal(new Codeplug(flash.slice()).settings.get('eco'), (eco + 1) % 6);
     marks(false, false, 'sent');
+}
+
+{ // the file's settings written: those that differ only, not the radio's own nor the rest of its settings bytes
+    const file = new Codeplug(flash.slice());
+    const s = file.settings;
+    const eco = (s.get('eco') + 1) % 6;
+    s.set('eco', eco);
+    s.set('txPower', 8);
+    s.set('battCal', 9);
+    s.set('gps', 3);
+    s.set('dtmfRate', 9);
+    file.img[SETTINGS + 4] ^= 0xFF; // no setting of the page
+    file.store();
+    const blob = new Blob([new TextEncoder().encode('OPENDMR-CPS 1\n'), file.img]);
+    const before = flash.slice();
+    await openFile(blob);
+    await writeAnswered(t('cancel'));
+    assert.deepEqual(flash, before, 'cancelled: nothing written');
+    fail = true;
+    await writeAnswered(t('fileSettingsWrite'));
+    fail = false;
+    assert.deepEqual(flash, before, 'failed');
+    await writeAnswered(t('fileSettingsWrite')); // asked again
+    const now = new Codeplug(flash.slice()).settings;
+    assert.deepEqual([now.get('eco'), now.get('txPower'), now.get('dtmfRate')], [eco, 8, 9], "the file's");
+    assert.notEqual(now.get('battCal'), 9, "the radio's own battery calibration");
+    assert.notEqual(now.get('gps'), 3, "the radio's own GPS state");
+    assert.equal(flash[SETTINGS + 4], before[SETTINGS + 4], 'the other bytes stay');
+    const asked = dialogs.length;
+    await writeRadio();
+    assert.equal(dialogs.length, asked, 'written once: not asked again');
+    await openFile(blob);
+    await writeRadio();
+    assert.equal(dialogs.length, asked, 'the same settings: not asked');
 }
 
 { // a channel added here, written and saved, the file opened again: Write radio has nothing to send
